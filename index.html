@@ -170,7 +170,7 @@
             <div class="space-y-3">
                 <div>
                     <label for="input-greeting-main" class="block text-[11px] text-zinc-400 mb-1">Заголовок / имя</label>
-                    <input id="input-greeting-main" type="text" maxlength="64" class="w-full rounded-xl bg-black/55 border border-white/15 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-rose-400/70" placeholder="Например: С Новым годом, Анна!">
+                    <input id="input-greeting-main" type="text" maxlength="64" class="w-full rounded-xl bg-black/55 border border-white/15 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-rose-400/70" placeholder="Например: С Новым годом, Софа!">
                 </div>
                 <div>
                     <label for="input-greeting-sub" class="block text-[11px] text-zinc-400 mb-1">Пожелание (можно оставить пустым)</label>
@@ -268,7 +268,7 @@
     </div>
 
 <script>
-(() => {
+window.addEventListener("load", () => {
     "use strict";
 
     // =========================================================================
@@ -303,16 +303,16 @@
     const CONE_RADIUS = 21.0, CONE_HEIGHT = 34.0, CONE_SCALES = 40;
     const GIFT_SIZE = 12.5;
 
-    const ORANGE_PULP = [255, 158, 26], ORANGE_DEEP = [214, 92, 6], ORANGE_PITH = [255, 226, 160], ORANGE_RIND = [236, 116, 10];
-    const CONE_DARK = [26, 14, 12], CONE_BODY = [112, 76, 56], CONE_TIP = [226, 230, 240];
-    const GIFT_DARK = [128, 78, 10], GIFT_BODY = [246, 186, 52];
+    const ORANGE_PULP = [255, 162, 28], ORANGE_DEEP = [218, 96, 8], ORANGE_PITH = [255, 228, 164], ORANGE_RIND = [240, 120, 12];
+    const CONE_DARK = [26, 14, 12], CONE_BODY = [118, 80, 58], CONE_TIP = [228, 232, 242];
+    const GIFT_DARK = [132, 82, 12], GIFT_BODY = [250, 192, 56];
 
     const PAPER_RADIUS = [13.0, 108.0], PAPER_HEIGHT = 112.0, PAPER_PLEAT = 7.0;
     const PAPER_SHEETS = [
-        [0.84, 1.20, 19, 0.4, [96, 116, 146], [190, 208, 230]],
-        [1.00, 0.98, 23, 1.7, [88, 52, 30], [198, 140, 90]],
+        [0.84, 1.20, 19, 0.4, [88, 108, 138], [176, 196, 220]],
+        [1.00, 0.98, 23, 1.7, [84, 48, 28], [188, 132, 84]],
     ];
-    const PAPER_CREASE = [244, 202, 152];
+    const PAPER_CREASE = [238, 196, 148];
     const BOW_DEPTH = 24.0;
     const BOW_RINGS = [
         [1, 60.0, -6.0, 15.5],
@@ -324,7 +324,7 @@
         [[[4, 4], [18, 22], [16, 42], [34, 62], [36, 80]], 8.5],
         [[[-4, 4], [-20, 20], [-18, 40], [-38, 58], [-40, 76]], 8.5],
     ];
-    const RIBBON_DARK = [64, 2, 14], RIBBON_BODY = [194, 14, 38], RIBBON_SHINE = [255, 134, 138];
+    const RIBBON_DARK = [68, 2, 16], RIBBON_BODY = [208, 16, 42], RIBBON_SHINE = [255, 138, 142];
 
     const CRYSTALS = 36, CRYSTAL_RADIUS = [10.0, 19.0];
     const CRYSTAL_LENGTH = [100.0, 226.0], CRYSTAL_FRONT = 0.72;
@@ -334,13 +334,11 @@
     const FALLEN = [[-96, 92], [-74, 118], [84, 122], [112, 88], [22, 146], [-30, 160], [140, 20], [60, 172]];
     const CAP_SHARE = 0.85, CAP_SIZE = [0.80, 0.98];
 
-    const BERRY_DARK = [58, 0, 10], BERRY_BODY = [238, 10, 26], BERRY_WARM = [255, 58, 40];
-    const LEAF_DARK = [8, 40, 28], LEAF_BODY = [22, 98, 58], LEAF_PALE = [122, 182, 128];
-    const STEM_COLOR = [74, 92, 60];
-    const ICE_DEEP = [46, 102, 176], ICE_BODY = [118, 186, 238], ICE_EDGE = [224, 244, 255];
+    const LEAF_DARK = [8, 42, 30], LEAF_BODY = [24, 108, 64], LEAF_PALE = [128, 192, 134];
+    const STEM_COLOR = [78, 96, 62];
+    const ICE_DEEP = [44, 100, 176], ICE_BODY = [112, 182, 236], ICE_EDGE = [220, 242, 255];
     const SNOW = [224, 238, 255], SNOW_SHADE = [86, 126, 194];
     const WARM_WHITE = [244, 248, 255];
-    const BULB_COLOR = [255, 174, 68];
 
     const BULBS = 96, BULB_TURNS = 4.5;
     const SPARKLES = 52;
@@ -401,7 +399,6 @@
         const len = Math.hypot(v[0], v[1], v[2]) || 1e-6;
         return [v[0] / len, v[1] / len, v[2] / len];
     };
-    const dist3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
     function bumps3(x, y, z) {
         return 0.5 * (Math.sin(0.31 * x + 1.7 * Math.sin(0.23 * y)) + Math.sin(0.37 * z + 0.29 * y));
@@ -581,7 +578,7 @@
                     place,
                     out: unit3(add3(spot, scale3(way, 0.6))),
                     radius,
-                    shade: 0.68 + 0.32 * smoothstep(-0.5, 0.6, align),
+                    shade: 0.72 + 0.28 * smoothstep(-0.5, 0.6, align),
                     warm: rng.next(),
                     glint: Math.pow(0.5 + 0.5 * Math.sin(rng.uniform(0, TAU)), 3),
                     snow: false,
@@ -598,7 +595,7 @@
                     aim: unit3(add3(scale3(out, Math.cos(rise)), scale3(way, Math.sin(rise)))),
                     out: way,
                     len: rng.uniform(LEAF_LENGTH[0], LEAF_LENGTH[1]),
-                    light: 0.90,
+                    light: 0.92,
                 });
             }
         }
@@ -615,7 +612,7 @@
                 aim: lean,
                 out: way,
                 len: rng.uniform(LEAF_LENGTH[0], LEAF_LENGTH[1]),
-                light: 0.68,
+                light: 0.70,
             });
         }
 
@@ -693,7 +690,7 @@
                     face[1] - 0.34 * sv * side[1] + slope * spec.aim[1],
                     face[2] - 0.34 * sv * side[2] + slope * spec.aim[2],
                 ]);
-                const vein = Math.exp(-((v / 0.14) ** 2)) + 0.28 * Math.pow(Math.max(0, Math.cos(v * 13)), 3) * (Math.abs(v) > 0.15 ? 1 : 0);
+                const vein = Math.exp(-Math.pow(v / 0.14, 2)) + 0.28 * Math.pow(Math.max(0, Math.cos(v * 13)), 3) * (Math.abs(v) > 0.15 ? 1 : 0);
                 const edge = smoothstep(0.76, 0.98, Math.abs(v)) + smoothstep(0.88, 1.0, u);
                 let col = mix3(cLeafDark, cLeafBody, clamp(0.45 + 0.45 * u + 0.35 * (tint - 0.5), 0, 1));
                 col = mix3(col, cLeafPale, clamp(0.42 * vein + 0.50 * edge, 0, 0.8) * (0.7 + 0.5 * tint));
@@ -735,7 +732,7 @@
             const tint = rng.uniform(0.8, 1.25);
             addTube(
                 line,
-                (t) => STEM_RADIUS * (1 + 0.35 * (Math.exp(-(((t - k1) / 0.04) ** 2)) + Math.exp(-(((t - k2) / 0.04) ** 2)))),
+                (t) => STEM_RADIUS * (1 + 0.35 * (Math.exp(-Math.pow((t - k1) / 0.04, 2)) + Math.exp(-Math.pow((t - k2) / 0.04, 2)))),
                 (t) => mix3(scale3(cStem, tint), cStemCut, smoothstep(0.95, 1.0, t)),
                 STEM_M,
                 0.15,
@@ -749,7 +746,7 @@
             const spin = 0.7 * num;
             const [middle, face, side, other] = ornFrame(way, 0.10);
             const rings = 11, segs = 32;
-            solid.addGrid(rings, segs, ORANGE_M, 0.25, (r, c) => {
+            solid.addGrid(rings, segs, ORANGE_M, 0.28, (r, c) => {
                 const rho = r / (rings - 1);
                 const a = (TAU * c) / segs;
                 const flat = add3(scale3(side, Math.cos(a)), scale3(other, Math.sin(a)));
@@ -760,22 +757,21 @@
                 const gap = Math.abs(cell - Math.round(cell)) * (TAU / ORANGE_SEGMENTS) * rho * ORANGE_RADIUS;
                 const fiber = 0.5 + 0.5 * Math.sin(a * 61 + 3 * Math.sin(rho * 9 + Math.floor(cell) * 2.1)) * Math.sin(rho * 14 + 4 * Math.sin(a * 13));
                 let col = mix3(cOrDeep, cOrPulp, clamp(0.50 + 0.45 * fiber - 0.35 * smoothstep(0.35, 0.0, rho), 0, 1));
-                const pith = Math.exp(-((gap / 0.85) ** 2)) * smoothstep(0.05, 0.16, rho) + smoothstep(0.83, 0.87, rho) + 0.9 * smoothstep(0.13, 0.08, rho);
+                const pith = Math.exp(-Math.pow(gap / 0.85, 2)) * smoothstep(0.05, 0.16, rho) + smoothstep(0.83, 0.87, rho) + 0.9 * smoothstep(0.13, 0.08, rho);
                 col = mix3(col, cOrPith, clamp(pith, 0, 1) * 0.92);
                 col = mix3(col, cOrRind, smoothstep(0.91, 0.945, rho));
                 col = mix3(col, cConeDark, 0.8 * smoothstep(0.055, 0.03, rho));
                 const crossFF = cross3(face, flat);
                 const n = unit3(add3(add3(face, scale3(crossFF, 0.30 * Math.sin(cell * TAU) * (rho < 0.85 ? 1 : 0))), scale3(flat, 0.9 * smoothstep(0.90, 1.0, rho))));
-                return { p, n, c: scale3(col, 0.92) };
+                return { p, n, c: scale3(col, 0.95) };
             }, true);
-            // Ободок кожуры
             solid.addGrid(3, segs, ORANGE_M, 0.40, (r, c) => {
                 const u = r / 2;
                 const a = (TAU * c) / segs;
                 const flat = add3(scale3(side, Math.cos(a)), scale3(other, Math.sin(a)));
                 const size = ORANGE_RADIUS * (1 + 0.022 * Math.sin(3 * a + spin));
                 const bend = 1.4 * Math.sin(2 * a + spin) + 0.7 * Math.sin(5 * a) - 4.2 * u;
-                return { p: add3(add3(middle, scale3(flat, size)), scale3(face, bend)), n: flat, c: scale3(cOrRind, 0.88) };
+                return { p: add3(add3(middle, scale3(flat, size)), scale3(face, bend)), n: flat, c: scale3(cOrRind, 0.90) };
             }, true);
         });
 
@@ -800,7 +796,7 @@
                 solid.addGrid(4, 3, CONE_M, 0.30, (r, c) => {
                     const u = r / 3;
                     const v = -1 + c;
-                    const shape = Math.sqrt(clamp(1 - clamp((u - 0.62) / 0.38, 0, 1) ** 2, 0, 1)) * (0.45 + 0.55 * smoothstep(0, 0.6, u));
+                    const shape = Math.sqrt(clamp(1 - Math.pow(clamp((u - 0.62) / 0.38, 0, 1), 2), 0, 1)) * (0.45 + 0.55 * smoothstep(0, 0.6, u));
                     const swell = 0.16 * len * (1 - v * v) * u + 0.20 * len * u * u * u;
                     const p = add3(add3(add3(base, scale3(aim, u * len)), scale3(across, v * shape * wide)), scale3(lift, swell));
                     const n = unit3(add3(add3(lift, scale3(across, 0.75 * v)), scale3(aim, 0.55 * smoothstep(0.7, 1.0, u))));
@@ -889,14 +885,14 @@
                 const pL = gridP[r][(c - 1 + cols) % cols].p;
                 const n = unit3(cross3(sub3(pU, pD), sub3(pR, pL)));
                 const pleat = cell.pleat;
-                const crease = Math.exp(-(((1 - pleat) / 0.09) ** 2)) + 0.6 * Math.exp(-((pleat / 0.07) ** 2));
+                const crease = Math.exp(-Math.pow((1 - pleat) / 0.09, 2)) + 0.6 * Math.exp(-Math.pow(pleat / 0.07, 2));
                 const fiber = 0.5 + 0.5 * bumps3(cell.p[0] * 2.3, cell.p[1] * 0.9, cell.p[2] * 2.3);
                 let col = mix3(cDark, cBody, clamp(0.42 + 0.42 * pleat + 0.16 * fiber + 0.14 * cell.t, 0, 1));
-                col = scale3(col, 1 - 0.38 * Math.exp(-((pleat / 0.10) ** 2)));
-                col = mix3(col, cPaperCrease, 0.28 * clamp(crease, 0, 1));
+                col = scale3(col, 1 - 0.38 * Math.exp(-Math.pow(pleat / 0.10, 2)));
+                col = mix3(col, cPaperCrease, 0.26 * clamp(crease, 0, 1));
                 const powder = smoothstep(0.95, 0.985, cell.t + 0.020 * bumps3(cell.p[0] * 0.8, cell.p[1] * 0.8, cell.p[2] * 0.8));
-                col = mix3(col, cSnow, powder * 0.85);
-                return { p: cell.p, n, c: scale3(col, 0.84) };
+                col = mix3(col, cSnow, powder * 0.82);
+                return { p: cell.p, n, c: scale3(col, 0.82) };
             }, true);
         }
 
@@ -943,7 +939,7 @@
                 sideA.push(unit3([-0.22 * sideS * Math.sign(rise + 12), 1.0, 0.35 * Math.cos(Math.PI * s)]));
                 wA.push(width * (0.30 + 0.70 * out) * (1 - 0.34 * smoothstep(0.72, 1.0, out)));
                 alA.push(0);
-                plA.push(0.35 + 0.9 * Math.exp(-(((out - 0.3) / 0.35) ** 2)));
+                plA.push(0.35 + 0.9 * Math.exp(-Math.pow((out - 0.3) / 0.35, 2)));
             }
             addRibbon(spine, sideA, wA, alA, plA);
         }
@@ -1047,7 +1043,7 @@
 
         // 4.11 Ледяные кристаллы у основания (36 гексагональных призм)
         const iceRng = new PRNG(SEED * 31 + 9);
-        const icePos = [], iceNorm = [], iceCol = [], iceAttr = []; // aIce = [alpha, edge, along, 0]
+        const icePos = [], iceNorm = [], iceCol = [], iceAttr = [];
         const cIceDeep = tone(ICE_DEEP), cIceBody = tone(ICE_BODY), cIceEdge = tone(ICE_EDGE);
         for (let num = 0; num < CRYSTALS; num++) {
             const angle = num * 2.39996;
@@ -1080,7 +1076,7 @@
                 add3(base, scale3(axis, length)),
                 scale3(add3(scale3(side, iceRng.uniform(-0.35, 0.35)), scale3(other, iceRng.uniform(-0.35, 0.35))), radius)
             );
-            const tint = iceRng.uniform(0.72, 1.15);
+            const tint = iceRng.uniform(0.70, 1.12);
 
             const pushTri = (pa, pb, pc, fNorm, ea, eb, ec, ala, alb, alc) => {
                 const pts = [pa, pb, pc];
@@ -1092,9 +1088,9 @@
                     const al = clamp(alongs[k], 0, 1);
                     const ed = edges[k];
                     const root = smoothstep(0.42, 0.05, al);
-                    const alpha = clamp(0.30 + 0.45 * ed + 0.40 * root, 0.18, 0.88);
+                    const alpha = clamp(0.28 + 0.42 * ed + 0.38 * root, 0.18, 0.85);
                     let col = scale3(mix3(cIceDeep, cIceBody, clamp(0.25 + 0.7 * al, 0, 1)), tint);
-                    col = mix3(col, cIceEdge, clamp(ed * 0.85 + 0.55 * root, 0, 1));
+                    col = mix3(col, cIceEdge, clamp(ed * 0.78 + 0.48 * root, 0, 1));
                     icePos.push(wp[0], wp[1], wp[2]);
                     iceNorm.push(wn[0], wn[1], wn[2]);
                     iceCol.push(col[0], col[1], col[2]);
@@ -1107,12 +1103,12 @@
                 const a = low[f], b = low[fn], c = high[f], d = high[fn];
                 let nSide = unit3(cross3(sub3(b, a), sub3(c, a)));
                 if (dot3(nSide, ring[f]) < 0) nSide = scale3(nSide, -1);
-                pushTri(a, b, d, nSide, 0.75, 0.75, 0.85, 0.0, 0.0, 0.78);
-                pushTri(a, d, c, nSide, 0.75, 0.85, 0.85, 0.0, 0.78, 0.78);
+                pushTri(a, b, d, nSide, 0.72, 0.72, 0.82, 0.0, 0.0, 0.78);
+                pushTri(a, d, c, nSide, 0.72, 0.82, 0.82, 0.0, 0.78, 0.78);
 
                 let nTip = unit3(cross3(sub3(d, c), sub3(apex, c)));
                 if (dot3(nTip, ring[f]) < 0) nTip = scale3(nTip, -1);
-                pushTri(c, d, apex, nTip, 0.85, 0.85, 1.0, 0.78, 0.78, 1.0);
+                pushTri(c, d, apex, nTip, 0.82, 0.82, 1.0, 0.78, 0.78, 1.0);
             }
         }
         const iceGeo = new THREE.BufferGeometry();
@@ -1133,9 +1129,9 @@
             const dz = groundRise(x, z + 1) - tall;
             const n = unit3([-dx, -1, -dz]);
             const far = Math.hypot(x, z * 0.85);
-            const pool = Math.exp(-((far / 225) ** 2));
-            const shade = clamp(1 - 0.50 * Math.exp(-((far / 64) ** 2)), 0.25, 1.0);
-            const col = scale3(mix3(cSnowShade, cSnow, clamp(0.45 + 0.55 * pool, 0, 1)), pool * shade * 0.85);
+            const pool = Math.exp(-Math.pow(far / 225, 2));
+            const shade = clamp(1 - 0.50 * Math.exp(-Math.pow(far / 64, 2)), 0.25, 1.0);
+            const col = scale3(mix3(cSnowShade, cSnow, clamp(0.45 + 0.55 * pool, 0, 1)), pool * shade * 0.82);
             return { p: [x, GROUND - tall, z], n, c: col, extra: pool };
         });
 
@@ -1146,7 +1142,7 @@
             const share = (i + 0.5) / BULBS;
             const rise = 0.50 - 1.42 * share;
             const angle = TAU * BULB_TURNS * share;
-            const flat = Math.sqrt(Math.max(0, 1 - Math.min(Math.abs(rise), 0.97) ** 2));
+            const flat = Math.sqrt(Math.max(0, 1 - Math.pow(Math.min(Math.abs(rise), 0.97), 2)));
             const wx = flat * Math.sin(angle), wy = rise, wz = flat * Math.cos(angle);
             const p = toWorld([
                 DOME_CENTER[0] + wx * (DOME_SIZE[0] + fxRng.uniform(14, 22)) + fxRng.normal(0, 3),
@@ -1163,18 +1159,18 @@
             const r = fxRng.uniform(0.75, 1.38);
             const p = toWorld([w[0] * r * 155, 365 + w[1] * r * 175, w[2] * r * 125]);
             sparkPos.push(p[0], p[1], p[2]);
-            sparkMeta.push(fxRng.uniform(0, TAU), fxRng.uniform(9, 22));
+            sparkMeta.push(fxRng.uniform(0, TAU), fxRng.uniform(10, 24));
         }
 
         const flakePos = [], flakeMeta = [];
         for (let i = 0; i < FLAKES + CRYSTAL_FLAKES; i++) {
             const isCrystal = i >= FLAKES;
-            const rad = isCrystal ? fxRng.uniform(135, 390) : fxRng.uniform(110, 440);
+            const rad = isCrystal ? fxRng.uniform(145, 400) : fxRng.uniform(115, 450);
             const ang = fxRng.uniform(0, TAU);
             const y = fxRng.uniform(-250, 290);
             flakePos.push(Math.sin(ang) * rad, y, Math.cos(ang) * rad);
             flakeMeta.push(
-                isCrystal ? fxRng.uniform(10.0, 22.0) : fxRng.uniform(3.2, 7.2),
+                isCrystal ? fxRng.uniform(11.0, 23.0) : fxRng.uniform(3.4, 7.6),
                 fxRng.uniform(0, TAU),
                 fxRng.uniform(14, 38),
                 isCrystal ? 1.0 : 0.0
@@ -1218,7 +1214,7 @@
         actx.fillStyle = "#ffffff";
         actx.textAlign = "center";
         actx.textBaseline = "middle";
-        actx.font = "700 46px 'JetBrains Mono', Consolas, 'Courier New', monospace";
+        actx.font = "700 48px 'JetBrains Mono', Consolas, 'Courier New', monospace";
 
         chars.forEach((ch, idx) => {
             const gx = idx % grid;
@@ -1233,7 +1229,6 @@
         atlasTex.needsUpdate = true;
 
         // 16x16 DataTexture: строка = matId (0..12), колонка = символ в слове
-        // R = charIndex / 64, G = wordLen / 16
         const wData = new Uint8Array(16 * 16 * 4);
         for (let m = 0; m < 16; m++) {
             const word = WORDS[m] || " ";
@@ -1254,13 +1249,11 @@
         wordTex.flipY = false;
         wordTex.needsUpdate = true;
 
-        // Индексы символов для снежинок/звёздочек: ['·', '+', '*']
         const sparkIndices = [
             charIdx.get("\u00b7") || 0,
             charIdx.get("+") || 0,
             charIdx.get("*") || 0,
         ];
-        // Индексы для контуров: ['/', '\\', '|', '-']
         const edgeIndices = [
             charIdx.get("/") || 0,
             charIdx.get("\\") || 0,
@@ -1325,6 +1318,25 @@
         toastTimer = setTimeout(() => { toastEl.style.opacity = "0"; }, 2200);
     }
 
+    function copyTextSafe(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        ta.style.top = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        let ok = false;
+        try {
+            ok = document.execCommand("copy");
+        } catch (_) {
+            ok = false;
+        }
+        document.body.removeChild(ta);
+        return ok;
+    }
+
     // Состояние текста поздравления (по умолчанию универсальное, имя передаётся через URL)
     const urlParams = new URLSearchParams(window.location.search);
     const isCardModeOnLoad = urlParams.get("card") === "1";
@@ -1333,7 +1345,7 @@
         const titleParam = urlParams.get("title");
         const subParam = urlParams.get("sub");
         return {
-            title: titleParam !== null ? titleParam : (nameParam ? `С Новым годом, ${nameParam}` : DEFAULT_GREETING_TITLE),
+            title: titleParam !== null ? titleParam : (nameParam ? `С Новым годом, ${nameParam}!` : DEFAULT_GREETING_TITLE),
             sub: subParam !== null ? subParam : DEFAULT_GREETING_SUB,
         };
     })();
@@ -1376,7 +1388,6 @@
         buildDuration: 6.2,
         time: 0.0,
         totalBerries: 0,
-        // Орбита камеры
         yaw: 0.0,
         pitch: 0.08,
         dist: 690.0,
@@ -1386,13 +1397,20 @@
         interacted: false,
     };
 
-    const renderer = new THREE.WebGLRenderer({
-        canvas,
-        antialias: false,
-        alpha: false,
-        preserveDrawingBuffer: true,
-        powerPreference: "high-performance",
-    });
+    let renderer;
+    try {
+        renderer = new THREE.WebGLRenderer({
+            canvas,
+            antialias: false,
+            alpha: false,
+            preserveDrawingBuffer: true,
+            powerPreference: "high-performance",
+        });
+    } catch (err) {
+        loadingStage.textContent = "Ошибка WebGL: браузер не поддерживает 3D-ускорение.";
+        return;
+    }
+
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setClearColor(0x000000, 0);
 
@@ -1413,36 +1431,35 @@
     const SPIRAL_VERTEX_CHUNK = `
         uniform float uBuild;
         uniform float uTime;
+        varying float vReveal;
         varying float vRevealEdge;
         varying float vWorldY;
 
         float computeSpiralReveal(inout vec3 wPos) {
-            // h = 0.0 вверху букета (+245), h = 1.0 у земли (-215)
             float h = clamp((245.0 - wPos.y) / 460.0, 0.0, 1.0);
             float ang = atan(wPos.x, wPos.z);
-            // Мягкая спиральная модуляция по фронту волны
             float wave = sin(ang - uBuild * 31.415926 + h * 18.0) * 0.035;
             float prog = uBuild * 1.14 - 0.04;
             float d = prog - (h + wave);
             float appear = smoothstep(0.0, 0.095, d);
-            // При uBuild >= 0.995 всё полностью собрано
             appear = mix(appear, 1.0, smoothstep(0.98, 1.0, uBuild));
             float fly = 1.0 - appear;
-            // Плавный спиральный подлёт деталей на место
             float rot = fly * 0.75;
             float cr = cos(rot), sr = sin(rot);
             vec2 xz = vec2(wPos.x * cr - wPos.z * sr, wPos.x * sr + wPos.z * cr);
             wPos.x = xz.x * (1.0 + fly * 0.22);
             wPos.z = xz.y * (1.0 + fly * 0.22);
             wPos.y += fly * 28.0;
+            vReveal = mix(d, 1.0, smoothstep(0.98, 1.0, uBuild));
             vRevealEdge = smoothstep(0.0, 0.045, d) * (1.0 - smoothstep(0.045, 0.16, d)) * (1.0 - smoothstep(0.96, 1.0, uBuild));
             vWorldY = wPos.y;
-            return d;
+            return vReveal;
         }
     `;
 
-    // Шейдер для основных поверхностей букета (листья, бумага, бант, апельсины, шишки, подарок, стебли, поляна)
+    // 7.1 Шейдер для основных поверхностей букета (листья, бумага, бант, апельсины, шишки, подарок, стебли, поляна)
     const solidMat = new THREE.ShaderMaterial({
+        vertexColors: true,
         side: THREE.DoubleSide,
         uniforms: {
             uTime: sharedUniforms.uTime,
@@ -1454,29 +1471,30 @@
         },
         vertexShader: `
             attribute vec4 aMeta; // matId, gloss, along, extra
-            attribute vec3 color;
+            uniform float uFx;
             varying vec3 vColor;
             varying vec3 vNormal;
-            varying vec3 vWorldPos;
             varying vec4 vMeta;
-            varying float vCut;
+            varying vec3 vWorldPos;
             ${SPIRAL_VERTEX_CHUNK}
 
             void main() {
-                vColor = color;
-                vMeta = aMeta;
-                vec3 pos = position;
-                // Лёгкое живое покачивание букета и концов ленты
-                float swayAmt = clamp((pos.y + 120.0) / 330.0, 0.0, 1.2);
-                pos.x += sin(uTime * 1.15 - swayAmt * 1.8) * 2.4 * swayAmt * swayAmt * uFx;
-                if (aMeta.x > 8.5 && aMeta.x < 9.5 && aMeta.z > 0.01) {
-                    pos.x += sin(uTime * 1.9 - aMeta.z * 3.0) * 5.5 * pow(aMeta.z, 1.3) * uFx;
+                vec3 p = position;
+                // Мягкое живое покачивание букета и концов ленты
+                float rise = max(0.0, (p.y + 120.0) / 330.0);
+                float sway = 2.6 * pow(rise, 1.5) * sin(3.556 + uTime * 1.15 * uFx - 1.8 * rise);
+                p.x += sway;
+                if (aMeta.z > 0.001) {
+                    float tail = 6.5 * pow(aMeta.z, 1.3) * sin(1.142 + uTime * 1.8 * uFx - 3.0 * aMeta.z);
+                    p.x += tail;
+                    p.z += tail * 0.3;
                 }
-                vCut = computeSpiralReveal(pos);
-                vec4 worldP = modelMatrix * vec4(pos, 1.0);
-                vWorldPos = worldP.xyz;
-                vNormal = normalize(mat3(modelMatrix) * normal);
-                gl_Position = projectionMatrix * viewMatrix * worldP;
+                computeSpiralReveal(p);
+                vColor = color;
+                vNormal = normalize(normal);
+                vMeta = aMeta;
+                vWorldPos = p;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
             }
         `,
         fragmentShader: `
@@ -1486,70 +1504,81 @@
             uniform float uFx;
             varying vec3 vColor;
             varying vec3 vNormal;
-            varying vec3 vWorldPos;
             varying vec4 vMeta;
-            varying float vCut;
+            varying vec3 vWorldPos;
+            varying float vReveal;
             varying float vRevealEdge;
             varying float vWorldY;
 
-            void main() {
-                if (vCut < 0.0) discard;
-                float matId = vMeta.x;
-                if (uPassMode > 0.5) {
-                    gl_FragColor = vec4((matId + 0.5) / 16.0, 0.0, 0.0, 1.0);
-                    return;
-                }
+            float bumpsF(vec3 p) {
+                return 0.5 * (sin(0.31 * p.x + 1.7 * sin(0.23 * p.y)) + sin(0.37 * p.z + 0.29 * p.y));
+            }
 
+            void main() {
+                if (vReveal < 0.0) discard;
+
+                float matId = vMeta.x;
+                float gloss = vMeta.y;
+                float extra = vMeta.w;
+
+                // Выбираем нормаль, обращённую к камере
                 vec3 V = normalize(cameraPosition - vWorldPos);
                 vec3 N = normalize(vNormal);
                 if (dot(N, V) < 0.0) N = -N;
 
-                vec3 baseCol = vColor;
-                float gloss = vMeta.y;
+                // Снежное припорошение сверху поверхностей (кроме поляны и подарка)
+                float rough = bumpsF(vWorldPos * 1.3);
+                float snowCover = (matId >= 5.0 && matId <= 9.0 && abs(matId - 8.0) > 0.5) ? 0.14 : 0.72;
+                if (matId < 1.5 || abs(matId - 8.0) < 0.5) snowCover = 0.0;
+                float snowAmt = snowCover * smoothstep(0.46, 0.72, 0.35 * rough + N.y);
+                float outMat = snowAmt > 0.52 ? 10.0 : matId;
 
-                // Мягкий иней на внешних краях и снежинки на горизонтальных поверхностях
-                vec3 domeCenter = vec3(0.0, 63.0, 0.0);
-                float far = clamp(length(vWorldPos - domeCenter) / 190.0, 0.0, 1.0);
-                float frostMask = smoothstep(0.62, 0.98, far) * 0.24;
-                if (matId > 1.5 && matId < 10.0) {
-                    float luma = dot(baseCol, vec3(0.30, 0.59, 0.11));
-                    vec3 frostCol = vec3(0.76, 0.87, 0.98) * (0.48 + 1.15 * luma);
-                    baseCol = mix(baseCol, frostCol, frostMask);
+                if (uPassMode > 0.5) {
+                    if (matId < 1.5 && extra < 0.03) discard;
+                    gl_FragColor = vec4(outMat / 255.0, 0.0, 0.0, 1.0);
+                    return;
                 }
 
-                // Освещение 360° (студийный ключевой + заполняющий + контурный свет)
-                float ndl = max(dot(N, uLightDir), 0.0);
-                float ndv = max(dot(N, V), 0.0);
-                float lit = 0.34 + 0.72 * (0.25 + 0.75 * ndl) + 0.16 * ndv;
+                // Лёгкий иней по внешнему краю букета
+                vec3 domeC = vec3(0.0, 63.0, 0.0);
+                float far = clamp(length(vWorldPos - domeC) / 195.0 + 0.08 * rough, 0.0, 1.0);
+                float melt = 1.15 - 0.85 * far;
+                float cold = (matId > 1.5) ? (1.0 - smoothstep(-0.08, 0.24, melt)) * 0.42 : 0.0;
 
+                vec3 baseCol = vColor;
+                float luma = dot(baseCol, vec3(0.30, 0.59, 0.11));
+                vec3 frostCol = vec3(0.77, 0.87, 0.98) * (0.45 + 1.3 * luma);
+                baseCol = mix(baseCol, frostCol, cold);
+                baseCol = mix(baseCol, vec3(0.88, 0.93, 1.0), snowAmt);
+
+                // Студийное освещение (мягко работает со всех 360°)
+                float diff = clamp(0.24 + 0.76 * dot(N, uLightDir), 0.0, 1.0);
+                float fill = clamp(0.18 + 0.52 * dot(N, V), 0.0, 1.0);
+                float lit = 0.30 + 0.78 * diff + 0.24 * fill;
                 vec3 H = normalize(uLightDir + V);
-                float spec = gloss * 0.52 * pow(max(dot(N, H), 0.0), 24.0);
-                float rim = 0.42 * pow(1.0 - ndv, 2.2) * (0.45 + 0.55 * max(dot(N, uBackLightDir), 0.0));
+                float spec = gloss * (1.0 - snowAmt) * 0.55 * pow(max(dot(N, H), 0.0), 24.0);
+                float rim = 0.50 * max(dot(N, uBackLightDir), 0.0) * pow(1.0 - max(dot(N, V), 0.0), 1.6);
 
                 vec3 col = baseCol * lit
-                         + vec3(0.98, 0.97, 1.0) * spec
-                         + vec3(0.60, 0.78, 1.0) * rim * (0.35 + max(baseCol.r, max(baseCol.g, baseCol.b)));
+                         + vec3(0.96, 0.98, 1.0) * spec
+                         + vec3(0.60, 0.78, 1.0) * rim * (0.30 + max(baseCol.r, max(baseCol.g, baseCol.b)));
 
-                // Для бумаги приглушаем пики, чтобы складки не выгорали в белое пятно
-                if (matId > 7.5 && matId < 8.5) {
-                    col = min(col, vec3(0.95));
-                }
-                // Для снежной поляны добавляем тёплый отсвет букета
-                if (matId > 0.5 && matId < 1.5) {
-                    float r2 = dot(vWorldPos.xz, vWorldPos.xz);
-                    col += vec3(1.0, 0.28, 0.20) * 0.22 * exp(-r2 / 19000.0);
-                    col *= vMeta.w;
+                // Для снежной поляны добавляем тёплый отблеск букета и искристость
+                if (matId < 1.5) {
+                    float glowPool = exp(-dot(vWorldPos.xz, vWorldPos.xz) / (155.0 * 155.0));
+                    col = col * 0.82 + vec3(1.0, 0.32, 0.22) * 0.26 * glowPool * extra;
                 }
 
-                // Золотисто-розовая вспышка на спиральном фронте сборки
-                col += vec3(1.0, 0.76, 0.48) * vRevealEdge * 1.45 * uFx;
+                // Светящаяся кромка спиральной сборки
+                col += mix(vec3(1.0, 0.75, 0.35), vec3(0.55, 0.86, 1.0), 0.45) * vRevealEdge * 1.7 * uFx;
 
-                gl_FragColor = vec4(col * 0.5, 1.0);
+                // Кодируем HDR в [0..1] с коэффициентом 0.5
+                gl_FragColor = vec4(clamp(col * 0.5, 0.0, 1.0), 1.0);
             }
         `,
     });
 
-    // Шейдер для ягод кокины и снежных шапок (InstancedMesh)
+    // 7.2 Шейдер для ягод кокины и снежных шапок (InstancedBufferGeometry)
     const berryMat = new THREE.ShaderMaterial({
         uniforms: {
             uTime: sharedUniforms.uTime,
@@ -1560,84 +1589,112 @@
             uFx: sharedUniforms.uFx,
         },
         vertexShader: `
-            attribute vec4 aBerry; // [shade, warm, glint, isSnow]
+            attribute vec4 aInstPos;  // xyz center, w radius
+            attribute vec3 aInstOut;  // outward direction
+            attribute vec4 aBerry;    // shade, warm, glint, isSnow
+            uniform float uFx;
             varying vec3 vNormal;
+            varying vec3 vLocalN;
+            varying vec3 vOutDir;
             varying vec3 vWorldPos;
             varying vec4 vBerry;
-            varying float vCut;
             ${SPIRAL_VERTEX_CHUNK}
 
             void main() {
+                vec3 center = aInstPos.xyz;
+                float rad = aInstPos.w;
+                float rise = max(0.0, (center.y + 120.0) / 330.0);
+                center.x += 2.6 * pow(rise, 1.5) * sin(3.556 + uTime * 1.15 * uFx - 1.8 * rise);
+
+                vec3 wPos = center + position * rad;
+                computeSpiralReveal(wPos);
+
+                vNormal = normalize(normal);
+                vLocalN = normalize(normal);
+                vOutDir = normalize(aInstOut);
+                vWorldPos = wPos;
                 vBerry = aBerry;
-                vec4 instPos = instanceMatrix * vec4(position, 1.0);
-                vec3 pos = instPos.xyz;
-                float swayAmt = clamp((pos.y + 120.0) / 330.0, 0.0, 1.2);
-                pos.x += sin(uTime * 1.15 - swayAmt * 1.8) * 2.4 * swayAmt * swayAmt * uFx;
-                vCut = computeSpiralReveal(pos);
-                vec4 worldP = modelMatrix * vec4(pos, 1.0);
-                vWorldPos = worldP.xyz;
-                vNormal = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
-                gl_Position = projectionMatrix * viewMatrix * worldP;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(wPos, 1.0);
             }
         `,
         fragmentShader: `
-            uniform float uTime;
             uniform float uPassMode;
             uniform vec3 uLightDir;
             uniform vec3 uBackLightDir;
             uniform float uFx;
             varying vec3 vNormal;
+            varying vec3 vLocalN;
+            varying vec3 vOutDir;
             varying vec3 vWorldPos;
             varying vec4 vBerry;
-            varying float vCut;
+            varying float vReveal;
             varying float vRevealEdge;
             varying float vWorldY;
 
+            float bumpsF(vec3 p) {
+                return 0.5 * (sin(0.31 * p.x + 1.7 * sin(0.23 * p.y)) + sin(0.37 * p.z + 0.29 * p.y));
+            }
+
             void main() {
-                if (vCut < 0.0) discard;
-                bool isSnow = vBerry.w > 0.5;
+                if (vReveal < 0.0) discard;
+
+                float shade = vBerry.x;
+                float warm = vBerry.y;
+                float glint = vBerry.z;
+                float isSnow = vBerry.w;
+
                 if (uPassMode > 0.5) {
-                    float m = isSnow ? 10.0 : 2.0;
-                    gl_FragColor = vec4((m + 0.5) / 16.0, 0.0, 0.0, 1.0);
+                    float matId = isSnow > 0.5 ? 10.0 : 2.0;
+                    gl_FragColor = vec4(matId / 255.0, 0.0, 0.0, 1.0);
                     return;
                 }
 
-                vec3 V = normalize(cameraPosition - vWorldPos);
                 vec3 N = normalize(vNormal);
-                float ndl = max(dot(N, uLightDir), 0.0);
+                vec3 V = normalize(cameraPosition - vWorldPos);
                 float ndv = max(dot(N, V), 0.0);
-                float lit = clamp(0.28 + 0.72 * ndl + 0.18 * ndv, 0.0, 1.0) * vBerry.x;
+                float toward = dot(N, uLightDir);
+                float lit = clamp(0.24 + 0.76 * toward + 0.22 * ndv, 0.0, 1.0) * shade;
 
                 vec3 col;
-                if (isSnow) {
-                    vec3 sShade = vec3(0.36, 0.52, 0.78);
-                    vec3 sBright = vec3(0.90, 0.95, 1.0);
-                    col = mix(sShade, sBright, smoothstep(0.10, 0.72, lit)) * (0.68 + 0.36 * lit);
-                    col += vec3(1.0, 0.32, 0.24) * 0.10 * (1.0 - ndv);
+                if (isSnow > 0.5) {
+                    float soft = clamp(lit + 0.10 * bumpsF(N * 5.0 + vWorldPos * 0.25), 0.0, 1.0);
+                    col = mix(vec3(0.34, 0.49, 0.76), vec3(0.87, 0.93, 1.0), smoothstep(0.10, 0.74, soft)) * (0.64 + 0.36 * soft);
+                    col += vec3(1.0, 0.28, 0.20) * 0.10;
                 } else {
-                    vec3 bDark = vec3(0.24, 0.0, 0.04);
-                    vec3 bBody = vec3(0.95, 0.04, 0.11);
-                    vec3 bWarm = vec3(1.0, 0.26, 0.18);
-                    col = mix(bDark, bBody, smoothstep(0.05, 0.76, lit));
-                    col = mix(col, bWarm, 0.52 * smoothstep(0.66, 1.0, lit) + 0.16 * vBerry.y);
-                    // Сочный глянцевый блик ягоды кокины
+                    vec3 cDark = vec3(0.24, 0.0, 0.04);
+                    vec3 cBody = vec3(0.95, 0.04, 0.11);
+                    vec3 cWarm = vec3(1.0, 0.24, 0.16);
+                    vec3 body = mix(cDark, cBody, smoothstep(0.04, 0.78, lit));
+                    body = mix(body, cWarm, 0.55 * smoothstep(0.68, 1.0, lit) + 0.16 * warm);
+                    float bounce = pow(max(dot(N, normalize(vec3(0.45, -0.75, 0.25))), 0.0), 2.0);
+                    body += 0.22 * bounce * cWarm;
+
+                    // Тёмная чашечка на верхушке ягоды кокины
+                    float tip = smoothstep(0.945, 0.985, dot(vLocalN, vOutDir));
+                    body = mix(body, vec3(0.15, 0.02, 0.03), 0.85 * tip);
+
                     vec3 H = normalize(uLightDir + V);
-                    float shine = 0.92 * smoothstep(0.90, 0.985, max(dot(N, H), 0.0)) * vBerry.x;
-                    float rim = 0.58 * pow(1.0 - ndv, 2.0) * (0.4 + 0.6 * max(dot(N, uBackLightDir), 0.0));
-                    float pulse = (0.14 + 0.18 * sin(uTime * 2.2 + vBerry.y * 6.283)) * vBerry.z * uFx;
-                    col = col * (0.48 + 0.58 * pow(ndv, 0.65))
-                        + vec3(1.0, 0.90, 0.90) * shine
-                        + vec3(0.62, 0.80, 1.0) * rim * 0.45
-                        + vec3(1.0, 0.30, 0.22) * pulse * (0.5 + lit);
+                    float shine = 0.90 * smoothstep(0.915, 0.990, dot(N, H)) * shade;
+                    float rim = 0.65 * max(dot(N, uBackLightDir), 0.0) * clamp(1.12 - ndv, 0.0, 1.0);
+                    body *= (0.38 + 0.62 * pow(ndv, 0.75));
+                    col = body + shine * vec3(1.0, 0.90, 0.90) + 0.48 * rim * vec3(0.60, 0.78, 1.0);
+
+                    // Тёплое рубиновое свечение изнутри ягоды
+                    float gPulse = 0.24 * glint + 0.12 * uFx;
+                    col = col * (1.0 + 0.75 * gPulse) + (0.32 * gPulse * pow(ndv, 2.5) * (0.35 + lit)) * vec3(1.0, 0.28, 0.20);
+
+                    // Тонкий иней сверху ягоды
+                    float speck = smoothstep(0.40, 0.85, bumpsF(N * 9.0 + vWorldPos * 0.4) + 0.85 * N.y);
+                    col = mix(col, vec3(0.78, 0.88, 0.98) * (0.38 + 0.62 * lit), 0.42 * speck);
                 }
 
-                col += vec3(1.0, 0.76, 0.48) * vRevealEdge * 1.55 * uFx;
-                gl_FragColor = vec4(col * 0.5, 1.0);
+                col += vec3(1.0, 0.82, 0.48) * vRevealEdge * 1.9 * uFx;
+                gl_FragColor = vec4(clamp(col * 0.5, 0.0, 1.0), 1.0);
             }
         `,
     });
 
-    // Шейдер ледяных кристаллов (с vertexColors: true для корректной компиляции)
+    // 7.3 Шейдер для 36 полупрозрачных ледяных кристаллов
     const iceMat = new THREE.ShaderMaterial({
         vertexColors: true,
         transparent: true,
@@ -1653,22 +1710,21 @@
         },
         vertexShader: `
             attribute vec4 aIce; // [alpha, edge, along, 0]
+            uniform float uFx;
             varying vec3 vColor;
             varying vec3 vNormal;
             varying vec3 vWorldPos;
             varying vec4 vIce;
-            varying float vCut;
             ${SPIRAL_VERTEX_CHUNK}
 
             void main() {
+                vec3 p = position;
+                computeSpiralReveal(p);
                 vColor = color;
+                vNormal = normalize(normal);
+                vWorldPos = p;
                 vIce = aIce;
-                vec3 pos = position;
-                vCut = computeSpiralReveal(pos);
-                vec4 worldP = modelMatrix * vec4(pos, 1.0);
-                vWorldPos = worldP.xyz;
-                vNormal = normalize(mat3(modelMatrix) * normal);
-                gl_Position = projectionMatrix * viewMatrix * worldP;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
             }
         `,
         fragmentShader: `
@@ -1680,38 +1736,42 @@
             varying vec3 vNormal;
             varying vec3 vWorldPos;
             varying vec4 vIce;
-            varying float vCut;
+            varying float vReveal;
             varying float vRevealEdge;
             varying float vWorldY;
 
             void main() {
-                if (vCut < 0.0) discard;
+                if (vReveal < 0.0) discard;
+
                 float alpha = vIce.x;
+                float edge = vIce.y;
+
                 if (uPassMode > 0.5) {
-                    if (alpha < 0.26) discard;
-                    gl_FragColor = vec4((11.0 + 0.5) / 16.0, 0.0, 0.0, 1.0);
+                    if (alpha < 0.20) discard;
+                    gl_FragColor = vec4(11.0 / 255.0, 0.0, 0.0, 1.0);
                     return;
                 }
 
-                vec3 V = normalize(cameraPosition - vWorldPos);
                 vec3 N = normalize(vNormal);
+                vec3 V = normalize(cameraPosition - vWorldPos);
                 if (dot(N, V) < 0.0) N = -N;
 
                 vec3 H = normalize(uLightDir + V);
                 float facing = abs(dot(N, uLightDir));
                 float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.1);
-                float shine = 0.95 * pow(max(dot(N, H), 0.0), 18.0) + 0.35 * pow(max(dot(N, uBackLightDir), 0.0), 2.0);
-                vec3 col = vColor * (0.46 + 0.72 * facing)
-                         + vec3(0.82, 0.94, 1.0) * (shine * 0.65 + fresnel * 0.42 + vIce.y * 0.25);
-                col += vec3(0.75, 0.92, 1.0) * vRevealEdge * 1.45 * uFx;
-                // Предотвращаем пересвет при наложении нескольких граней
-                col = min(col, vec3(1.25));
-                gl_FragColor = vec4(col * 0.5, alpha * 0.76);
+                float shine = 0.85 * pow(abs(dot(N, H)), 18.0) + 0.35 * pow(max(dot(N, uBackLightDir), 0.0), 2.0);
+
+                vec3 col = vColor * (0.44 + 0.72 * facing)
+                         + vec3(0.84, 0.94, 1.0) * (shine * (0.30 + 0.65 * alpha) + fresnel * 0.42 * edge);
+                col += vec3(0.60, 0.90, 1.0) * vRevealEdge * 1.6 * uFx;
+
+                float outAlpha = clamp(alpha * 0.68 + fresnel * 0.25 + vRevealEdge * 0.35, 0.14, 0.86);
+                gl_FragColor = vec4(clamp(col * 0.5, 0.0, 1.0), outAlpha);
             }
         `,
     });
 
-    // Шейдер гирлянды (96 тёплых огоньков с бегущей волной по спирали)
+    // 7.4 Шейдеры частиц: гирлянда (96 лампочек), звёздочки, снежинки и спиральная комета
     const bulbMat = new THREE.ShaderMaterial({
         transparent: true,
         depthWrite: false,
@@ -1721,25 +1781,29 @@
             uBuild: sharedUniforms.uBuild,
             uPassMode: sharedUniforms.uPassMode,
             uFx: sharedUniforms.uFx,
-            uDpr: { value: renderer.getPixelRatio() },
+            uPixelRatio: { value: renderer.getPixelRatio() },
         },
         vertexShader: `
             attribute float aPhase;
-            uniform float uDpr;
+            uniform float uTime;
+            uniform float uBuild;
             uniform float uFx;
+            uniform float uPixelRatio;
             varying float vWave;
-            varying float vCut;
-            ${SPIRAL_VERTEX_CHUNK}
+            varying float vVis;
 
             void main() {
-                vec3 pos = position;
-                float swayAmt = clamp((pos.y + 120.0) / 330.0, 0.0, 1.2);
-                pos.x += sin(uTime * 1.15 - swayAmt * 1.8) * 2.4 * swayAmt * swayAmt * uFx;
-                vCut = computeSpiralReveal(pos);
-                float shift = 0.6364 + uTime * 0.22 * uFx;
+                vec3 p = position;
+                float rise = max(0.0, (p.y + 120.0) / 330.0);
+                p.x += 2.6 * pow(rise, 1.5) * sin(3.556 + uTime * 1.15 * uFx - 1.8 * rise);
+                float h = clamp((245.0 - p.y) / 460.0, 0.0, 1.0);
+                vVis = smoothstep(0.0, 0.08, uBuild * 1.14 - 0.04 - h);
+                vVis = mix(vVis, 1.0, smoothstep(0.98, 1.0, uBuild));
+                float shift = 0.6364 + uTime * 0.24 * uFx;
                 vWave = pow(0.5 + 0.5 * cos(6.283185 * (shift - 2.0 * aPhase)), 4.0);
-                vec4 mv = modelViewMatrix * vec4(pos, 1.0);
-                gl_PointSize = clamp((13.0 + 18.0 * vWave) * uDpr * (580.0 / max(-mv.z, 60.0)), 3.0, 44.0);
+                vec4 mv = modelViewMatrix * vec4(p, 1.0);
+                float sz = (12.0 + 16.0 * vWave) * (540.0 / max(-mv.z, 80.0)) * uPixelRatio;
+                gl_PointSize = clamp(sz * vVis, 0.0, 72.0);
                 gl_Position = projectionMatrix * mv;
             }
         `,
@@ -1747,109 +1811,31 @@
             uniform float uPassMode;
             uniform float uFx;
             varying float vWave;
-            varying float vCut;
-            varying float vRevealEdge;
-            varying float vWorldY;
+            varying float vVis;
 
             void main() {
-                if (vCut < 0.0 || uFx < 0.1) discard;
+                if (vVis < 0.05) discard;
                 vec2 uv = gl_PointCoord - 0.5;
                 float r2 = dot(uv, uv);
-                float core = exp(-r2 * 44.0);
-                float halo = exp(-r2 * 9.5) * 0.45;
-                float star = (exp(-(uv.y * uv.y) * 180.0 - (uv.x * uv.x) * 14.0)
-                            + exp(-(uv.x * uv.x) * 180.0 - (uv.y * uv.y) * 14.0)) * vWave * 0.85;
-                float intensity = (core + halo + star) * (0.48 + 0.85 * vWave);
-                if (intensity < 0.04) discard;
+                if (r2 > 0.25) discard;
+
+                float core = exp(-r2 * 42.0);
+                float halo = exp(-r2 * 9.0) * 0.55;
+                float star = (exp(-abs(uv.y) * 26.0 - abs(uv.x) * 4.5) + exp(-abs(uv.x) * 26.0 - abs(uv.y) * 4.5)) * vWave * 0.75;
+                float intensity = (core * 1.45 + halo + star) * (0.45 + 0.85 * vWave) * (0.45 + 0.55 * uFx) * vVis;
+
                 if (uPassMode > 0.5) {
-                    if (intensity < 0.24) discard;
-                    gl_FragColor = vec4((12.0 + 0.5) / 16.0, 0.0, 0.0, 1.0);
+                    if (intensity < 0.22) discard;
+                    gl_FragColor = vec4(12.0 / 255.0, 0.0, 0.0, 1.0);
                     return;
                 }
-                vec3 col = mix(vec3(1.0, 0.62, 0.22), vec3(1.0, 0.94, 0.76), clamp(core * 1.1, 0.0, 1.0));
-                gl_FragColor = vec4(col * intensity * 0.95, 1.0);
+                vec3 c = mix(vec3(1.0, 0.62, 0.18), vec3(1.0, 0.94, 0.76), clamp(core, 0.0, 1.0));
+                gl_FragColor = vec4(clamp(c * intensity * 0.85, 0.0, 1.0), 1.0);
             }
         `,
     });
 
-    // Шейдер снежинок (6-лучевые кристаллы + падающие снежинки) и звёздочек
-    const flakeMat = new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        uniforms: {
-            uTime: sharedUniforms.uTime,
-            uPassMode: sharedUniforms.uPassMode,
-            uFx: sharedUniforms.uFx,
-            uDpr: { value: renderer.getPixelRatio() },
-        },
-        vertexShader: `
-            attribute vec4 aFlake; // [size, spinOffset, fallSpeed, isCrystal]
-            uniform float uTime;
-            uniform float uFx;
-            uniform float uDpr;
-            varying float vSpin;
-            varying float vCrystal;
-            varying float vAlpha;
-
-            void main() {
-                vec3 pos = position;
-                float fall = uTime * aFlake.z * uFx;
-                pos.y = mod(pos.y - fall + 260.0, 540.0) - 260.0;
-                pos.x += sin(uTime * 0.65 + aFlake.y * 3.0) * 14.0 * uFx;
-                pos.z += cos(uTime * 0.52 + aFlake.y * 2.0) * 12.0 * uFx;
-                vSpin = aFlake.y + uTime * (0.35 + 0.45 * aFlake.w) * uFx;
-                vCrystal = aFlake.w;
-                vAlpha = smoothstep(-260.0, -190.0, pos.y) * smoothstep(280.0, 210.0, pos.y);
-                vec4 mv = modelViewMatrix * vec4(pos, 1.0);
-                gl_PointSize = clamp(aFlake.x * uDpr * (620.0 / max(-mv.z, 80.0)), 2.5, 42.0);
-                gl_Position = projectionMatrix * mv;
-            }
-        `,
-        fragmentShader: `
-            uniform float uPassMode;
-            uniform float uFx;
-            varying float vSpin;
-            varying float vCrystal;
-            varying float vAlpha;
-
-            void main() {
-                if (uFx < 0.1) discard;
-                vec2 p = (gl_PointCoord - 0.5) * 2.0;
-                float r = length(p);
-                if (r > 1.0) discard;
-
-                float shape;
-                if (vCrystal > 0.5) {
-                    float a = atan(p.y, p.x) + vSpin;
-                    float sector = 1.0471975; // TAU / 6
-                    float part = abs(mod(a, sector) - 0.5 * sector);
-                    float along = r * cos(part);
-                    float across = r * sin(part);
-                    float arm = exp(-pow(across / 0.11, 2.0)) * smoothstep(1.0, 0.80, along);
-                    float twig = exp(-pow(abs(across - 0.85 * (along - 0.42)) / 0.095, 2.0))
-                               * smoothstep(0.38, 0.45, along) * smoothstep(0.88, 0.72, along);
-                    float center = exp(-r * r * 14.0);
-                    shape = clamp(arm + 0.75 * twig + 0.65 * center, 0.0, 1.2) * smoothstep(1.0, 0.82, r);
-                } else {
-                    shape = exp(-r * r * 5.2);
-                }
-
-                float light = shape * vAlpha * (vCrystal > 0.5 ? 1.15 : 0.85);
-                if (light < 0.06) discard;
-                if (uPassMode > 0.5) {
-                    if (light < 0.16) discard;
-                    gl_FragColor = vec4((12.0 + 0.5) / 16.0, 0.0, 0.0, 1.0);
-                    return;
-                }
-                vec3 col = mix(vec3(0.76, 0.88, 1.0), vec3(0.98, 0.99, 1.0), clamp(shape, 0.0, 1.0));
-                gl_FragColor = vec4(col * light * 0.82, 1.0);
-            }
-        `,
-    });
-
-    // Шейдер мерцающих звёздочек вокруг букета
-    const sparkleMat = new THREE.ShaderMaterial({
+    const sparkMat = new THREE.ShaderMaterial({
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
@@ -1858,699 +1844,605 @@
             uBuild: sharedUniforms.uBuild,
             uPassMode: sharedUniforms.uPassMode,
             uFx: sharedUniforms.uFx,
-            uDpr: { value: renderer.getPixelRatio() },
+            uPixelRatio: { value: renderer.getPixelRatio() },
         },
         vertexShader: `
-            attribute vec2 aSpark; // [phase, size]
-            uniform float uDpr;
+            attribute vec2 aSpark; // phase, size
+            uniform float uTime;
+            uniform float uBuild;
             uniform float uFx;
+            uniform float uPixelRatio;
             varying float vGlow;
-            varying float vCut;
-            ${SPIRAL_VERTEX_CHUNK}
 
             void main() {
-                vec3 pos = position;
-                vCut = computeSpiralReveal(pos);
-                vGlow = pow(0.5 + 0.5 * cos(aSpark.x + uTime * 2.1 * uFx), 5.0);
-                vec4 mv = modelViewMatrix * vec4(pos, 1.0);
-                gl_PointSize = clamp(aSpark.y * (0.45 + 0.75 * vGlow) * uDpr * (620.0 / max(-mv.z, 80.0)), 2.0, 44.0);
+                float h = clamp((245.0 - position.y) / 460.0, 0.0, 1.0);
+                float vis = smoothstep(0.0, 0.12, uBuild * 1.15 - h);
+                vis = mix(vis, 1.0, smoothstep(0.95, 1.0, uBuild));
+                float tw = pow(0.5 + 0.5 * cos(aSpark.x + uTime * 2.1 * uFx), 5.0);
+                vGlow = tw * vis * (0.35 + 0.65 * uFx);
+                vec4 mv = modelViewMatrix * vec4(position, 1.0);
+                float sz = aSpark.y * (0.55 + 0.75 * tw) * (620.0 / max(-mv.z, 90.0)) * uPixelRatio;
+                gl_PointSize = clamp(sz * vis, 0.0, 68.0);
                 gl_Position = projectionMatrix * mv;
             }
         `,
         fragmentShader: `
             uniform float uPassMode;
-            uniform float uFx;
             varying float vGlow;
-            varying float vCut;
-            varying float vRevealEdge;
-            varying float vWorldY;
 
             void main() {
-                if (vCut < 0.0 || vGlow < 0.04 || uFx < 0.1) discard;
-                vec2 p = abs(gl_PointCoord - 0.5) * 2.0;
-                float star = exp(-(p.y * p.y) * 95.0 - (p.x * p.x) * 4.2)
-                           + exp(-(p.x * p.x) * 95.0 - (p.y * p.y) * 4.2)
-                           + 0.85 * exp(-(p.x * p.x + p.y * p.y) * 18.0);
-                float light = star * vGlow * 1.45;
-                if (light < 0.05) discard;
+                if (vGlow < 0.06) discard;
+                vec2 uv = abs(gl_PointCoord - 0.5);
+                float crossRay = exp(-uv.y * 30.0 - uv.x * 5.0) + exp(-uv.x * 30.0 - uv.y * 5.0);
+                float center = exp(-dot(uv, uv) * 56.0);
+                float val = (crossRay + 0.9 * center) * vGlow * 1.35;
+
                 if (uPassMode > 0.5) {
-                    if (light < 0.22) discard;
-                    gl_FragColor = vec4((12.0 + 0.5) / 16.0, 0.0, 0.0, 1.0);
+                    if (val < 0.22) discard;
+                    gl_FragColor = vec4(12.0 / 255.0, 0.0, 0.0, 1.0);
                     return;
                 }
-                gl_FragColor = vec4(vec3(0.95, 0.97, 1.0) * light * 0.85, 1.0);
+                gl_FragColor = vec4(clamp(vec3(0.96, 0.98, 1.0) * val * 0.75, 0.0, 1.0), 1.0);
             }
         `,
     });
 
-    // 3D-спиральная лента и искра-комета, облетающая букет при сборке
-    const SPIRAL_TRAIL_COUNT = 220;
-    const trailPosAttr = new THREE.BufferAttribute(new Float32Array(SPIRAL_TRAIL_COUNT * 3), 3);
-    const trailLifeAttr = new THREE.BufferAttribute(new Float32Array(SPIRAL_TRAIL_COUNT), 1);
-    const trailGeo = new THREE.BufferGeometry();
-    trailGeo.setAttribute("position", trailPosAttr);
-    trailGeo.setAttribute("aLife", trailLifeAttr);
-
-    const trailMat = new THREE.ShaderMaterial({
+    const flakeMat = new THREE.ShaderMaterial({
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
         uniforms: {
+            uTime: sharedUniforms.uTime,
             uPassMode: sharedUniforms.uPassMode,
-            uDpr: { value: renderer.getPixelRatio() },
+            uFx: sharedUniforms.uFx,
+            uPixelRatio: { value: renderer.getPixelRatio() },
         },
         vertexShader: `
-            attribute float aLife;
-            uniform float uDpr;
-            varying float vLife;
+            attribute vec4 aFlake; // size, phase, speed, isCrystal
+            uniform float uTime;
+            uniform float uFx;
+            uniform float uPixelRatio;
+            varying float vCrystal;
+            varying float vRot;
+            varying float vAlpha;
+
             void main() {
-                vLife = aLife;
-                vec4 mv = modelViewMatrix * vec4(position, 1.0);
-                gl_PointSize = clamp((6.0 + 26.0 * aLife) * uDpr * (600.0 / max(-mv.z, 80.0)), 1.0, 56.0);
+                vec3 p = position;
+                float fall = uTime * aFlake.z * uFx;
+                p.y = mod(p.y - fall + 260.0, 540.0) - 260.0;
+                p.x += sin(uTime * 0.7 * uFx + aFlake.y) * 18.0;
+                p.z += cos(uTime * 0.6 * uFx + aFlake.y * 1.3) * 18.0;
+                vec4 mv = modelViewMatrix * vec4(p, 1.0);
+                float depthFade = smoothstep(-1400.0, -240.0, mv.z);
+                vCrystal = aFlake.w;
+                vRot = aFlake.y + uTime * 0.55 * uFx;
+                vAlpha = (0.45 + 0.55 * depthFade) * (0.45 + 0.55 * uFx);
+                float sz = aFlake.x * (620.0 / max(-mv.z, 120.0)) * uPixelRatio;
+                gl_PointSize = clamp(sz, 2.0, 54.0);
                 gl_Position = projectionMatrix * mv;
             }
         `,
         fragmentShader: `
             uniform float uPassMode;
-            varying float vLife;
+            varying float vCrystal;
+            varying float vRot;
+            varying float vAlpha;
+
             void main() {
-                if (vLife <= 0.01) discard;
                 vec2 uv = gl_PointCoord - 0.5;
-                float r2 = dot(uv, uv);
-                float g = exp(-r2 * 18.0) + 0.65 * exp(-(uv.y * uv.y) * 140.0 - (uv.x * uv.x) * 14.0)
-                        + 0.65 * exp(-(uv.x * uv.x) * 140.0 - (uv.y * uv.y) * 14.0);
-                float a = g * vLife;
-                if (a < 0.04) discard;
+                float r = length(uv);
+                if (r > 0.5) discard;
+
+                float shape;
+                if (vCrystal > 0.5) {
+                    float a = atan(uv.y, uv.x) + vRot;
+                    float sector = 1.04719755; // TAU / 6
+                    float part = abs(mod(a / sector + 6.0, 1.0) - 0.5) * sector;
+                    float along = r * cos(part);
+                    float across = r * sin(part);
+                    float mainArm = exp(-pow(across / 0.032, 2.0)) * smoothstep(0.48, 0.34, along);
+                    float twig = exp(-pow(abs(across - 0.85 * (along - 0.20)) / 0.030, 2.0)) * step(0.18, along) * step(along, 0.36) * step(across, 0.14);
+                    shape = clamp(mainArm + 0.85 * twig + exp(-r * r * 65.0) * 0.5, 0.0, 1.0);
+                } else {
+                    shape = exp(-r * r * 14.0);
+                }
+
+                float val = shape * vAlpha * 1.15;
                 if (uPassMode > 0.5) {
-                    if (a < 0.25) discard;
-                    gl_FragColor = vec4((12.0 + 0.5) / 16.0, 0.0, 0.0, 1.0);
+                    if (val < 0.22) discard;
+                    gl_FragColor = vec4(12.0 / 255.0, 0.0, 0.0, 1.0);
                     return;
                 }
-                vec3 col = mix(vec3(0.55, 0.84, 1.0), vec3(1.0, 0.78, 0.42), vLife);
-                gl_FragColor = vec4(col * a * 1.15, 1.0);
+                gl_FragColor = vec4(clamp(vec3(0.86, 0.94, 1.0) * val * 0.72, 0.0, 1.0), 1.0);
             }
         `,
     });
 
-    function updateSpiralTrail(progress, time) {
-        const arr = trailPosAttr.array;
-        const life = trailLifeAttr.array;
-        const active = progress > 0.002 && progress < 0.995;
-        const fadeOut = 1.0 - smoothstep(0.92, 0.995, progress);
-        for (let i = 0; i < SPIRAL_TRAIL_COUNT; i++) {
-            if (!active) {
-                life[i] = 0;
-                continue;
-            }
-            const frac = i / (SPIRAL_TRAIL_COUNT - 1); // 0 = хвост, 1 = голова кометы
-            const p = progress - (1.0 - frac) * 0.22;
-            if (p < 0.0 || p > 1.02) {
-                life[i] = 0;
-                continue;
-            }
-            const y = 242.0 - 450.0 * p;
-            // Радиус спирали повторяет силуэт букета (купол сверху, талия на банте, кристаллы снизу)
-            let rad;
-            if (p < 0.58) {
-                const domeT = (p - 0.04) / 0.54;
-                rad = 42.0 + 118.0 * Math.sin(clamp(domeT, 0, 1) * Math.PI * 0.88);
-            } else if (p < 0.78) {
-                const paperT = (p - 0.58) / 0.20;
-                rad = 112.0 - 52.0 * paperT;
-            } else {
-                const baseT = (p - 0.78) / 0.22;
-                rad = 68.0 + 75.0 * baseT;
-            }
-            const ang = p * 5.2 * TAU;
-            const jitter = (1.0 - frac) * 16.0;
-            const jx = Math.sin(i * 19.3 + time * 6.0) * jitter;
-            const jy = Math.cos(i * 13.7 + time * 5.0) * jitter * 0.6;
-            const jz = Math.sin(i * 29.1 - time * 5.5) * jitter;
-            arr[i * 3] = Math.sin(ang) * rad + jx;
-            arr[i * 3 + 1] = y + jy;
-            arr[i * 3 + 2] = Math.cos(ang) * rad + jz;
-            life[i] = Math.pow(frac, 1.45) * fadeOut;
-        }
-        trailPosAttr.needsUpdate = true;
-        trailLifeAttr.needsUpdate = true;
+    // Спиральная комета и хвост искр во время построения букета
+    const COMET_COUNT = 220;
+    const cometGeo = new THREE.BufferGeometry();
+    const cometIdx = new Float32Array(COMET_COUNT);
+    const cometJitter = new Float32Array(COMET_COUNT * 3);
+    const cometPosDummy = new Float32Array(COMET_COUNT * 3);
+    const cRng = new PRNG(99);
+    for (let i = 0; i < COMET_COUNT; i++) {
+        cometIdx[i] = i / (COMET_COUNT - 1);
+        cometJitter[i * 3] = cRng.normal(0, 14);
+        cometJitter[i * 3 + 1] = cRng.normal(0, 10);
+        cometJitter[i * 3 + 2] = cRng.normal(0, 14);
     }
+    cometGeo.setAttribute("position", new THREE.BufferAttribute(cometPosDummy, 3));
+    cometGeo.setAttribute("aTail", new THREE.BufferAttribute(cometIdx, 1));
+    cometGeo.setAttribute("aJitter", new THREE.BufferAttribute(cometJitter, 3));
+
+    const cometMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+            uBuild: sharedUniforms.uBuild,
+            uTime: sharedUniforms.uTime,
+            uPassMode: sharedUniforms.uPassMode,
+            uFx: sharedUniforms.uFx,
+            uPixelRatio: { value: renderer.getPixelRatio() },
+        },
+        vertexShader: `
+            attribute float aTail;
+            attribute vec3 aJitter;
+            uniform float uBuild;
+            uniform float uTime;
+            uniform float uFx;
+            uniform float uPixelRatio;
+            varying float vFade;
+            varying float vHead;
+
+            void main() {
+                float active = smoothstep(0.0, 0.03, uBuild) * (1.0 - smoothstep(0.95, 1.0, uBuild)) * uFx;
+                float prog = clamp(uBuild * 1.08 - aTail * 0.24, 0.0, 1.0);
+                float y = mix(235.0, -210.0, prog);
+                // Радиус огибает форму купола, талии и ледяных кристаллов
+                float rDome = 152.0 * sin(clamp(prog * 1.45, 0.05, 1.0) * 3.14159) + 32.0;
+                float rBase = mix(rDome, 118.0, smoothstep(0.62, 0.92, prog));
+                float ang = prog * 31.415926 + uTime * 0.6;
+                vec3 p = vec3(sin(ang) * rBase, y, cos(ang) * rBase) + aJitter * (0.25 + 1.45 * aTail);
+                vFade = (1.0 - aTail) * active;
+                vHead = 1.0 - smoothstep(0.0, 0.14, aTail);
+                vec4 mv = modelViewMatrix * vec4(p, 1.0);
+                float sz = mix(10.0, 34.0, vHead) * (620.0 / max(-mv.z, 100.0)) * uPixelRatio;
+                gl_PointSize = clamp(sz * active, 0.0, 76.0);
+                gl_Position = projectionMatrix * mv;
+            }
+        `,
+        fragmentShader: `
+            uniform float uPassMode;
+            varying float vFade;
+            varying float vHead;
+
+            void main() {
+                if (vFade < 0.03) discard;
+                vec2 uv = gl_PointCoord - 0.5;
+                float r2 = dot(uv, uv);
+                if (r2 > 0.25) discard;
+                float star = (exp(-abs(uv.y) * 24.0 - abs(uv.x) * 4.5) + exp(-abs(uv.x) * 24.0 - abs(uv.y) * 4.5)) * vHead;
+                float val = (exp(-r2 * 22.0) + 0.9 * star) * vFade * 1.45;
+                if (uPassMode > 0.5) {
+                    if (val < 0.22) discard;
+                    gl_FragColor = vec4(12.0 / 255.0, 0.0, 0.0, 1.0);
+                    return;
+                }
+                vec3 c = mix(vec3(0.45, 0.82, 1.0), vec3(1.0, 0.84, 0.45), vHead * 0.8 + 0.2);
+                gl_FragColor = vec4(clamp(c * val * 0.85, 0.0, 1.0), 1.0);
+            }
+        `,
+    });
 
     // =========================================================================
-    // 8. ПОСТ-ОБРАБОТКА: BLOOM + ЖИВОЙ ASCII-ШЕЙДЕР (60 FPS)
+    // 8. ПОСТ-ОБРАБОТКА (BLOOM + ЖИВОЙ 60 FPS ASCII-ШЕЙДЕР)
     // =========================================================================
     const { atlasTex, wordTex, sparkIndices, edgeIndices } = createAsciiTextures();
 
-    let sceneRT, matRT, bloomA, bloomB;
-    function createRenderTargets(w, h) {
-        if (sceneRT) sceneRT.dispose();
-        if (matRT) matRT.dispose();
-        if (bloomA) bloomA.dispose();
-        if (bloomB) bloomB.dispose();
-
-        sceneRT = new THREE.WebGLRenderTarget(w, h, {
-            minFilter: THREE.LinearFilter,
-            magFilter: THREE.LinearFilter,
-            format: THREE.RGBAFormat,
-            type: THREE.UnsignedByteType,
-            depthBuffer: true,
-        });
-        matRT = new THREE.WebGLRenderTarget(w, h, {
-            minFilter: THREE.NearestFilter,
-            magFilter: THREE.NearestFilter,
-            format: THREE.RGBAFormat,
-            type: THREE.UnsignedByteType,
-            depthBuffer: true,
-        });
-        const bw = Math.max(2, Math.floor(w / 4));
-        const bh = Math.max(2, Math.floor(h / 4));
-        bloomA = new THREE.WebGLRenderTarget(bw, bh, {
-            minFilter: THREE.LinearFilter,
-            magFilter: THREE.LinearFilter,
-            format: THREE.RGBAFormat,
-            type: THREE.UnsignedByteType,
-            depthBuffer: false,
-        });
-        bloomB = new THREE.WebGLRenderTarget(bw, bh, {
-            minFilter: THREE.LinearFilter,
-            magFilter: THREE.LinearFilter,
-            format: THREE.RGBAFormat,
-            type: THREE.UnsignedByteType,
-            depthBuffer: false,
-        });
-    }
-
+    const postScene = new THREE.Scene();
     const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    const quadGeo = new THREE.PlaneGeometry(2, 2);
+    const quadGeo = new THREE.PlaneBufferGeometry(2, 2);
 
-    // Проход выделения ярких участков (Bloom Threshold)
-    const brightScene = new THREE.Scene();
-    const brightMat = new THREE.ShaderMaterial({
-        uniforms: { tScene: { value: null } },
-        vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+    const bloomExtractMat = new THREE.ShaderMaterial({
+        uniforms: {
+            tColor: { value: null },
+            uThreshold: { value: 0.44 },
+        },
+        vertexShader: `
+            varying vec2 vUv;
+            void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+        `,
         fragmentShader: `
-            uniform sampler2D tScene;
+            uniform sampler2D tColor;
+            uniform float uThreshold;
             varying vec2 vUv;
             void main() {
-                vec3 c = texture2D(tScene, vUv).rgb * 2.0;
+                vec3 c = texture2D(tColor, vUv).rgb * 2.0;
                 float peak = max(c.r, max(c.g, c.b));
-                float factor = clamp((peak - 0.50) / 0.55, 0.0, 1.0);
-                vec3 outC = min(c, vec3(1.35)) * factor;
+                float k = clamp((peak - uThreshold) / max(1.0 - uThreshold, 0.01), 0.0, 1.5);
+                vec3 outC = min(c, vec3(1.45)) * k;
                 gl_FragColor = vec4(outC * 0.5, 1.0);
             }
         `,
     });
-    brightScene.add(new THREE.Mesh(quadGeo, brightMat));
 
-    // Проход размытия Bloom (горизонтальный / вертикальный)
-    const blurScene = new THREE.Scene();
     const blurMat = new THREE.ShaderMaterial({
         uniforms: {
-            tInput: { value: null },
+            tTex: { value: null },
             uDir: { value: new THREE.Vector2(1, 0) },
+            uRes: { value: new THREE.Vector2(256, 256) },
         },
-        vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+        vertexShader: `
+            varying vec2 vUv;
+            void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+        `,
         fragmentShader: `
-            uniform sampler2D tInput;
+            uniform sampler2D tTex;
             uniform vec2 uDir;
+            uniform vec2 uRes;
             varying vec2 vUv;
             void main() {
-                vec3 sum = vec3(0.0);
-                sum += texture2D(tInput, vUv - 4.0 * uDir).rgb * 0.05;
-                sum += texture2D(tInput, vUv - 3.0 * uDir).rgb * 0.09;
-                sum += texture2D(tInput, vUv - 2.0 * uDir).rgb * 0.12;
-                sum += texture2D(tInput, vUv - 1.0 * uDir).rgb * 0.15;
-                sum += texture2D(tInput, vUv).rgb * 0.18;
-                sum += texture2D(tInput, vUv + 1.0 * uDir).rgb * 0.15;
-                sum += texture2D(tInput, vUv + 2.0 * uDir).rgb * 0.12;
-                sum += texture2D(tInput, vUv + 3.0 * uDir).rgb * 0.09;
-                sum += texture2D(tInput, vUv + 4.0 * uDir).rgb * 0.05;
+                vec2 stepUv = uDir / uRes;
+                vec3 sum = texture2D(tTex, vUv).rgb * 0.227027;
+                sum += texture2D(tTex, vUv + stepUv * 1.384615).rgb * 0.316216;
+                sum += texture2D(tTex, vUv - stepUv * 1.384615).rgb * 0.316216;
+                sum += texture2D(tTex, vUv + stepUv * 3.230769).rgb * 0.070270;
+                sum += texture2D(tTex, vUv - stepUv * 3.230769).rgb * 0.070270;
                 gl_FragColor = vec4(sum, 1.0);
             }
         `,
     });
-    blurScene.add(new THREE.Mesh(quadGeo, blurMat));
 
-    // Финальный проход композитинга (ASCII / 3D / Материалы + Bloom)
-    const postScene = new THREE.Scene();
-    const postMat = new THREE.ShaderMaterial({
+    const finalMat = new THREE.ShaderMaterial({
         uniforms: {
-            tScene: { value: null },
+            tColor: { value: null },
             tMat: { value: null },
             tBloom: { value: null },
             tAtlas: { value: atlasTex },
             tWords: { value: wordTex },
-            uResolution: { value: new THREE.Vector2(1, 1) },
-            uCellSize: { value: new THREE.Vector2(8, 10) },
-            uMode: { value: 0 },
+            uRes: { value: new THREE.Vector2(1024, 768) },
+            uCellSize: { value: new THREE.Vector2(8.0, 10.0) },
+            uViewMode: { value: 0.0 }, // 0 = ascii, 1 = 3d, 2 = materials
             uFx: { value: 1.0 },
-            uSparkChars: { value: new THREE.Vector3(sparkIndices[0], sparkIndices[1], sparkIndices[2]) },
-            uEdgeChars: { value: new THREE.Vector4(edgeIndices[0], edgeIndices[1], edgeIndices[2], edgeIndices[3]) },
+            uSparkIdx: { value: new THREE.Vector3(sparkIndices[0], sparkIndices[1], sparkIndices[2]) },
+            uEdgeIdx: { value: new THREE.Vector4(edgeIndices[0], edgeIndices[1], edgeIndices[2], edgeIndices[3]) },
         },
-        vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+        vertexShader: `
+            varying vec2 vUv;
+            void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+        `,
         fragmentShader: `
-            uniform sampler2D tScene;
+            uniform sampler2D tColor;
             uniform sampler2D tMat;
             uniform sampler2D tBloom;
             uniform sampler2D tAtlas;
             uniform sampler2D tWords;
-            uniform vec2 uResolution;
+            uniform vec2 uRes;
             uniform vec2 uCellSize;
-            uniform int uMode;
+            uniform float uViewMode;
             uniform float uFx;
-            uniform vec3 uSparkChars;
-            uniform vec4 uEdgeChars;
+            uniform vec3 uSparkIdx;
+            uniform vec4 uEdgeIdx;
             varying vec2 vUv;
 
             vec3 exposeColor(vec3 c) {
-                vec3 col = c * 1.38;
-                float peak = max(max(col.r, max(col.g, col.b)), 0.0001);
-                float shown = peak > 0.75 ? 1.0 - 0.25 * exp(-(max(peak, 0.75) - 0.75) / 0.25) : peak;
+                c *= 1.38;
+                float peak = max(max(c.r, max(c.g, c.b)), 1e-5);
+                float shown = peak > 0.75 ? (1.0 - 0.25 * exp(-(peak - 0.75) / 0.25)) : peak;
                 vec3 soft = vec3(
-                    col.r > 0.75 ? 1.0 - 0.25 * exp(-(max(col.r, 0.75) - 0.75) / 0.25) : col.r,
-                    col.g > 0.75 ? 1.0 - 0.25 * exp(-(max(col.g, 0.75) - 0.75) / 0.25) : col.g,
-                    col.b > 0.75 ? 1.0 - 0.25 * exp(-(max(col.b, 0.75) - 0.75) / 0.25) : col.b
+                    c.r > 0.75 ? (1.0 - 0.25 * exp(-(c.r - 0.75) / 0.25)) : c.r,
+                    c.g > 0.75 ? (1.0 - 0.25 * exp(-(c.g - 0.75) / 0.25)) : c.g,
+                    c.b > 0.75 ? (1.0 - 0.25 * exp(-(c.b - 0.75) / 0.25)) : c.b
                 );
-                return clamp(0.5 * (col * (shown / peak) + soft), 0.0, 1.0);
+                return 0.5 * (c * (shown / peak) + soft);
             }
 
             float sampleGlyph(float charIdx, vec2 localUv) {
                 float gx = mod(charIdx, 8.0);
                 float gy = floor(charIdx / 8.0);
-                // Небольшой отступ внутри слота атласа исключает артефакты краёв
-                vec2 padded = localUv * 0.88 + 0.06;
-                vec2 atlasUv = (vec2(gx, gy) + vec2(padded.x, 1.0 - padded.y)) / 8.0;
-                return texture2D(tAtlas, atlasUv).r;
+                // Переворачиваем localUv.y, т.к. canvas-атлас идёт сверху вниз
+                vec2 uv = (vec2(gx, gy) + vec2(localUv.x, 1.0 - localUv.y)) / 8.0;
+                return texture2D(tAtlas, uv).r;
             }
 
-            vec3 materialDebugColor(float m) {
-                if (m < 0.5) return vec3(0.02, 0.02, 0.03);
-                if (m < 1.5) return vec3(0.28, 0.36, 0.54); // ground
-                if (m < 2.5) return vec3(0.95, 0.12, 0.22); // berry
-                if (m < 3.5) return vec3(0.14, 0.62, 0.34); // leaf
-                if (m < 4.5) return vec3(0.45, 0.55, 0.30); // stem
-                if (m < 5.5) return vec3(1.00, 0.58, 0.10); // orange
-                if (m < 6.5) return vec3(0.60, 0.42, 0.30); // cone
-                if (m < 7.5) return vec3(0.98, 0.78, 0.20); // gift
-                if (m < 8.5) return vec3(0.76, 0.64, 0.50); // paper
-                if (m < 9.5) return vec3(0.92, 0.16, 0.38); // ribbon
-                if (m < 10.5) return vec3(0.88, 0.94, 1.0); // snow
-                if (m < 11.5) return vec3(0.42, 0.78, 1.0); // ice
-                return vec3(1.0, 0.88, 0.40);               // spark/bulb
+            vec3 materialPalette(float id) {
+                if (id < 0.5) return vec3(0.0);
+                if (id < 1.5) return vec3(0.32, 0.45, 0.72); // GROUND
+                if (id < 2.5) return vec3(0.95, 0.14, 0.24); // BERRY
+                if (id < 3.5) return vec3(0.14, 0.68, 0.36); // LEAF
+                if (id < 4.5) return vec3(0.45, 0.56, 0.35); // STEM
+                if (id < 5.5) return vec3(1.00, 0.58, 0.12); // ORANGE
+                if (id < 6.5) return vec3(0.58, 0.38, 0.26); // CONE
+                if (id < 7.5) return vec3(0.98, 0.78, 0.22); // GIFT
+                if (id < 8.5) return vec3(0.76, 0.62, 0.48); // PAPER
+                if (id < 9.5) return vec3(0.96, 0.18, 0.46); // RIBBON
+                if (id < 10.5) return vec3(0.90, 0.95, 1.00); // SNOW
+                if (id < 11.5) return vec3(0.36, 0.78, 0.98); // ICE
+                return vec3(1.00, 0.96, 0.68);                // SPARK
             }
 
             void main() {
-                vec3 bloom = texture2D(tBloom, vUv).rgb * 2.0 * vec3(0.94, 0.90, 1.0) * 0.88 * uFx;
+                vec3 rawHdr = texture2D(tColor, vUv).rgb * 2.0;
+                vec3 bloom = texture2D(tBloom, vUv).rgb * 2.0 * vec3(0.94, 0.89, 1.0) * 0.95 * uFx;
 
-                // Режим 3D
-                if (uMode == 1) {
-                    vec3 c = texture2D(tScene, vUv).rgb * 2.0;
-                    vec3 outC = exposeColor(c * 0.86 + bloom * 0.55);
-                    gl_FragColor = vec4(outC, 1.0);
+                // Режим 2: Карта материалов
+                if (uViewMode > 1.5) {
+                    float m = floor(texture2D(tMat, vUv).r * 255.0 + 0.5);
+                    gl_FragColor = vec4(materialPalette(m), 1.0);
                     return;
                 }
 
-                // Режим карты материалов
-                if (uMode == 2) {
-                    float m = floor(texture2D(tMat, vUv).r * 16.0);
-                    gl_FragColor = vec4(materialDebugColor(m), 1.0);
+                // Режим 1: Чистый 3D-рендер с bloom
+                if (uViewMode > 0.5) {
+                    vec3 col3d = exposeColor(rawHdr + bloom * 0.85);
+                    gl_FragColor = vec4(clamp(col3d, 0.0, 1.0), 1.0);
                     return;
                 }
 
-                // Режим живой ASCII-типографики
-                vec2 fragPx = vUv * uResolution;
-                vec2 cellCoord = floor(fragPx / uCellSize);
-                vec2 localUv = fract(fragPx / uCellSize);
-                vec2 cellOriginUv = (cellCoord * uCellSize) / uResolution;
-                vec2 cellStepUv = uCellSize / uResolution;
+                // Режим 0: Живая ASCII-типографика (kokina_bouquet.py)
+                vec2 px = vUv * uRes;
+                vec2 cellCoord = floor(px / uCellSize);
+                vec2 localUv = fract(px / uCellSize);
+                vec2 cellCenterUv = (cellCoord + 0.5) * uCellSize / uRes;
+                vec2 stepPx = (uCellSize * 0.28) / uRes;
 
-                // 3x3 суперсэмплинг внутри символьной ячейки
-                vec3 sumCol = vec3(0.0);
-                vec3 peakCol = vec3(0.0);
-                float maxLuma = 0.0;
-                float minLuma = 9.0;
-                float domMat = 0.0;
-                float nonSparkCount = 0.0;
-                float gx = 0.0, gy = 0.0;
+                // 5-точечная выборка внутри ячейки (центр + 4 угла) для цвета, материала и контраста контура
+                vec3 c0 = texture2D(tColor, cellCenterUv).rgb * 2.0;
+                vec3 cTL = texture2D(tColor, cellCenterUv + vec2(-stepPx.x,  stepPx.y)).rgb * 2.0;
+                vec3 cTR = texture2D(tColor, cellCenterUv + vec2( stepPx.x,  stepPx.y)).rgb * 2.0;
+                vec3 cBL = texture2D(tColor, cellCenterUv + vec2(-stepPx.x, -stepPx.y)).rgb * 2.0;
+                vec3 cBR = texture2D(tColor, cellCenterUv + vec2( stepPx.x, -stepPx.y)).rgb * 2.0;
 
-                for (int iy = 0; iy < 3; iy++) {
-                    for (int ix = 0; ix < 3; ix++) {
-                        vec2 off = (vec2(float(ix), float(iy)) + 0.5) / 3.0;
-                        vec2 suv = clamp(cellOriginUv + off * cellStepUv, vec2(0.001), vec2(0.999));
-                        vec3 sc = texture2D(tScene, suv).rgb * 2.0;
-                        float sm = floor(texture2D(tMat, suv).r * 16.0);
-                        float l = dot(sc, vec3(0.30, 0.59, 0.11));
-                        sumCol += sc;
-                        if (l > maxLuma) {
-                            maxLuma = l;
-                            peakCol = sc;
-                        }
-                        minLuma = min(minLuma, l);
-                        if (sm > 0.5 && sm < 11.5) nonSparkCount += 1.0;
-                        domMat = max(domMat, sm);
-                        gx += (float(ix) - 1.0) * l;
-                        gy += (float(iy) - 1.0) * l;
+                vec3 avgCol = (c0 * 2.0 + cTL + cTR + cBL + cBR) / 6.0;
+                vec3 peakCol = max(c0, max(max(cTL, cTR), max(cBL, cBR)));
+
+                float m0 = floor(texture2D(tMat, cellCenterUv).r * 255.0 + 0.5);
+                float mTL = floor(texture2D(tMat, cellCenterUv + vec2(-stepPx.x,  stepPx.y)).r * 255.0 + 0.5);
+                float mTR = floor(texture2D(tMat, cellCenterUv + vec2( stepPx.x,  stepPx.y)).r * 255.0 + 0.5);
+                float mBL = floor(texture2D(tMat, cellCenterUv + vec2(-stepPx.x, -stepPx.y)).r * 255.0 + 0.5);
+                float mBR = floor(texture2D(tMat, cellCenterUv + vec2( stepPx.x, -stepPx.y)).r * 255.0 + 0.5);
+                float domMat = max(m0, max(max(mTL, mTR), max(mBL, mBR)));
+                float bgMat = min(m0, min(min(mTL, mTR), min(mBL, mBR)));
+
+                // Ячейка со снежинкой / звёздочкой / лампочкой в небе — чистый символ (*, +, ·) без серого квадрата
+                if (domMat > 11.5 && bgMat < 0.5) {
+                    float spPeak = max(peakCol.r, max(peakCol.g, peakCol.b));
+                    if (spPeak < 0.06) {
+                        gl_FragColor = vec4(clamp(bloom * 0.72, 0.0, 1.0), 1.0);
+                        return;
                     }
-                }
-
-                vec3 avgCol = sumCol / 9.0;
-                float cellPeak = max(peakCol.r, max(peakCol.g, peakCol.b));
-                float avgPeak = max(avgCol.r, max(avgCol.g, avgCol.b));
-
-                // Если в ячейке только фон — оставляем чистый bloom на чёрном небе
-                if (domMat < 0.5 || cellPeak < 0.032) {
-                    gl_FragColor = vec4(clamp(bloom * 0.72, 0.0, 1.0), 1.0);
+                    float chIdx = spPeak > 0.55 ? uSparkIdx.z : (spPeak > 0.24 ? uSparkIdx.y : uSparkIdx.x);
+                    float mask = smoothstep(0.18, 0.74, sampleGlyph(chIdx, localUv));
+                    vec3 spCol = exposeColor(peakCol * 1.32);
+                    vec3 outSpark = max(spCol * mask, bloom * 0.78);
+                    gl_FragColor = vec4(clamp(outSpark, 0.0, 1.0), 1.0);
                     return;
                 }
 
-                // Снежинки, звёздочки и гирлянда в небе: чисто чёрный фон БЕЗ серых квадратов!
-                bool isSkySpark = (domMat > 11.5) && (nonSparkCount < 2.5);
-                if (isSkySpark) {
-                    float sChar = cellPeak > 0.72 ? uSparkChars.z : (cellPeak > 0.34 ? uSparkChars.y : uSparkChars.x);
-                    float mask = sampleGlyph(sChar, localUv);
-                    vec3 front = exposeColor(peakCol * 1.45 + bloom * 0.25);
-                    vec3 res = max(front * mask, bloom * 0.72);
-                    gl_FragColor = vec4(res, 1.0);
+                // Пустое небо — только мягкое bloom-свечение
+                float peakCell = max(avgCol.r, max(avgCol.g, avgCol.b));
+                if (domMat < 0.5 || peakCell < 0.032) {
+                    gl_FragColor = vec4(clamp(bloom * 0.74, 0.0, 1.0), 1.0);
                     return;
                 }
 
-                // Выбор символа слова для материала: (col + 5 * row) % wordLen
-                float rowDown = floor((uResolution.y - fragPx.y) / uCellSize.y);
-                vec4 metaWord = texture2D(tWords, vec2(0.5 / 16.0, (domMat + 0.5) / 16.0));
-                float wordLen = max(floor(metaWord.g * 255.0 + 0.5), 1.0);
-                float wPos = mod(cellCoord.x + 5.0 * rowDown, wordLen);
-                float charIdx = floor(texture2D(tWords, vec2((wPos + 0.5) / 16.0, (domMat + 0.5) / 16.0)).r * 255.0 + 0.5);
+                // Слово по материалу (как в kokina_bouquet.py: (col + 5 * row) % len(word))
+                float rowFromTop = floor((uRes.y - px.y) / uCellSize.y);
+                vec4 wordInfo = texture2D(tWords, vec2(0.5 / 16.0, (domMat + 0.5) / 16.0));
+                float wordLen = max(1.0, floor(wordInfo.g * 255.0 + 0.5));
+                float wordPos = mod(cellCoord.x + 5.0 * rowFromTop, wordLen);
+                float charIdx = floor(texture2D(tWords, vec2((wordPos + 0.5) / 16.0, (domMat + 0.5) / 16.0)).r * 255.0 + 0.5);
 
-                // Контурные символы на резких границах формы (кроме искр)
-                float contrast = maxLuma - minLuma;
-                if (domMat < 11.5 && contrast > max(0.14, 0.42 * maxLuma)) {
-                    float agx = abs(gx), agy = abs(gy);
-                    if (agx > agy * 1.7) {
-                        charIdx = uEdgeChars.z; // |
-                    } else if (agy > agx * 1.7) {
-                        charIdx = uEdgeChars.w; // -
-                    } else {
-                        charIdx = (gx * gy > 0.0) ? uEdgeChars.y : uEdgeChars.x; // \ or /
-                    }
+                // Если ячейка на резком контуре силуэта, подбираем контурный символ (/, \, |, -)
+                float lTL = dot(cTL, vec3(0.30, 0.59, 0.11));
+                float lTR = dot(cTR, vec3(0.30, 0.59, 0.11));
+                float lBL = dot(cBL, vec3(0.30, 0.59, 0.11));
+                float lBR = dot(cBR, vec3(0.30, 0.59, 0.11));
+                float lMin = min(min(lTL, lTR), min(lBL, lBR));
+                float lMax = max(max(lTL, lTR), max(lBL, lBR));
+                if ((lMax - lMin) > max(0.14, 0.42 * lMax) && domMat < 11.5) {
+                    float gx = (lTR + lBR) - (lTL + lBL);
+                    float gy = (lTL + lTR) - (lBL + lBR);
+                    float ax = abs(gx), ay = abs(gy);
+                    if (ax > ay * 1.9) charIdx = uEdgeIdx.z;       // |
+                    else if (ay > ax * 1.9) charIdx = uEdgeIdx.w;  // -
+                    else if (gx * gy > 0.0) charIdx = uEdgeIdx.y;  // \
+                    else charIdx = uEdgeIdx.x;                     // /
                 }
 
-                float glyph = sampleGlyph(charIdx, localUv);
+                float mask = smoothstep(0.16, 0.72, sampleGlyph(charIdx, localUv));
 
-                // Насыщенный и читаемый цвет букв букета + деликатная подложка ячейки
-                vec3 tinted = avgCol + bloom * 0.22;
+                // Насыщенный и читаемый цвет букв букета + объёмная подложка ячейки
+                vec3 tinted = avgCol + bloom * 0.24;
                 float lumaT = dot(tinted, vec3(0.30, 0.59, 0.11));
-                tinted = mix(vec3(lumaT), tinted, 1.18);
-                vec3 frontCol = exposeColor(tinted * 1.12);
-                // Подложка 28% сохраняет объём, не превращая буквы в «мыльное» белое пятно
-                vec3 backCol = frontCol * (domMat > 10.5 ? 0.22 : 0.30);
+                tinted = mix(vec3(lumaT), tinted, 1.24);
+                vec3 frontCol = exposeColor(tinted * 1.16);
 
-                vec3 letterPx = mix(backCol, frontCol, glyph);
-                // Если ячейка почти тёмная — плавно растворяем подложку в чёрном небе
-                float solidFade = smoothstep(0.03, 0.12, avgPeak);
-                letterPx *= solidFade;
-                vec3 finalCol = max(letterPx, bloom * 0.72);
-                gl_FragColor = vec4(finalCol, 1.0);
+                // Ягодам, листьям и банту даём сочную подложку, а бумаге/льду/снегу — помягче, чтобы не было засвета
+                float cellFill = (domMat > 7.5 && domMat < 8.5) || domMat > 9.5 ? 0.24 : 0.42;
+                vec3 backCol = frontCol * cellFill;
+
+                vec3 asciiCol = mix(backCol, frontCol, mask);
+                vec3 finalCol = max(asciiCol, bloom * 0.76);
+                gl_FragColor = vec4(clamp(finalCol, 0.0, 1.0), 1.0);
             }
         `,
     });
-    postScene.add(new THREE.Mesh(quadGeo, postMat));
+
+    const postQuad = new THREE.Mesh(quadGeo, finalMat);
+    postScene.add(postQuad);
+
+    let colorRT, matRT, bloomRT1, bloomRT2;
+    let rtWidth = 1, rtHeight = 1;
+
+    function createRenderTargets(w, h) {
+        if (colorRT) colorRT.dispose();
+        if (matRT) matRT.dispose();
+        if (bloomRT1) bloomRT1.dispose();
+        if (bloomRT2) bloomRT2.dispose();
+
+        rtWidth = Math.max(1, Math.floor(w));
+        rtHeight = Math.max(1, Math.floor(h));
+
+        colorRT = new THREE.WebGLRenderTarget(rtWidth, rtHeight, {
+            minFilter: THREE.LinearFilter,
+            magFilter: THREE.LinearFilter,
+            format: THREE.RGBAFormat,
+            depthBuffer: true,
+        });
+        matRT = new THREE.WebGLRenderTarget(rtWidth, rtHeight, {
+            minFilter: THREE.NearestFilter,
+            magFilter: THREE.NearestFilter,
+            format: THREE.RGBAFormat,
+            depthBuffer: true,
+        });
+        const bw = Math.max(2, Math.floor(rtWidth / 4));
+        const bh = Math.max(2, Math.floor(rtHeight / 4));
+        bloomRT1 = new THREE.WebGLRenderTarget(bw, bh, {
+            minFilter: THREE.LinearFilter,
+            magFilter: THREE.LinearFilter,
+            format: THREE.RGBAFormat,
+            depthBuffer: false,
+        });
+        bloomRT2 = new THREE.WebGLRenderTarget(bw, bh, {
+            minFilter: THREE.LinearFilter,
+            magFilter: THREE.LinearFilter,
+            format: THREE.RGBAFormat,
+            depthBuffer: false,
+        });
+
+        finalMat.uniforms.tColor.value = colorRT.texture;
+        finalMat.uniforms.tMat.value = matRT.texture;
+        finalMat.uniforms.tBloom.value = bloomRT1.texture;
+        finalMat.uniforms.uRes.value.set(rtWidth, rtHeight);
+        blurMat.uniforms.uRes.value.set(bw, bh);
+        updateCellSize();
+    }
+
+    function updateCellSize() {
+        const dpr = renderer.getPixelRatio();
+        const baseW = state.density === "fine" ? 6.6 : 10.2;
+        const baseH = state.density === "fine" ? 8.2 : 12.6;
+        finalMat.uniforms.uCellSize.value.set(baseW * dpr, baseH * dpr);
+    }
+
+    function onResize() {
+        const w = viewport.clientWidth || window.innerWidth;
+        const h = viewport.clientHeight || window.innerHeight;
+        renderer.setSize(w, h, false);
+        const dpr = renderer.getPixelRatio();
+        camera.aspect = w / Math.max(1, h);
+        camera.updateProjectionMatrix();
+        bulbMat.uniforms.uPixelRatio.value = dpr;
+        sparkMat.uniforms.uPixelRatio.value = dpr;
+        flakeMat.uniforms.uPixelRatio.value = dpr;
+        cometMat.uniforms.uPixelRatio.value = dpr;
+        createRenderTargets(w * dpr, h * dpr);
+    }
+    window.addEventListener("resize", onResize);
 
     // =========================================================================
-    // 9. СБОРКА СЦЕНЫ И ЗАПУСК
+    // 9. СБОРКА ОБЪЕКТОВ СЦЕНЫ
     // =========================================================================
-    const additiveMats = [bulbMat, flakeMat, sparkleMat, trailMat];
-    let berryInstMesh = null;
+    let additiveObjects = [];
 
-    function initScene() {
-        loadingStage.textContent = "Сборка 3D-букета, ягод, шишек и кристаллов...";
+    function initSceneObjects() {
         const data = buildBouquetData();
         state.totalBerries = data.redBerryCount;
 
-        // 1. Основные поверхности букета и поляна
+        // 9.1 Основные твёрдые меши букета и поляна
         const solidMesh = new THREE.Mesh(data.solidGeo, solidMat);
+        solidMesh.frustumCulled = false;
         scene.add(solidMesh);
+
         const groundMesh = new THREE.Mesh(data.groundGeo, solidMat);
+        groundMesh.frustumCulled = false;
         scene.add(groundMesh);
 
-        // 2. Ягоды кокины и снежные шапки (InstancedMesh)
-        const sphereGeo = new THREE.SphereGeometry(1.0, 10, 8);
+        // 9.2 Ягоды кокины и снежные шапки (InstancedBufferGeometry)
+        const baseSphere = new THREE.SphereBufferGeometry(1, 11, 9);
+        const berryInstGeo = new THREE.InstancedBufferGeometry();
+        berryInstGeo.index = baseSphere.index;
+        berryInstGeo.attributes.position = baseSphere.attributes.position;
+        berryInstGeo.attributes.normal = baseSphere.attributes.normal;
+
         const bCount = data.berries.length;
-        const bAttr = new Float32Array(bCount * 4);
-        berryInstMesh = new THREE.InstancedMesh(sphereGeo, berryMat, bCount);
-        const dummy = new THREE.Object3D();
+        const instPosArr = new Float32Array(bCount * 4);
+        const instOutArr = new Float32Array(bCount * 3);
+        const instMetaArr = new Float32Array(bCount * 4);
         for (let i = 0; i < bCount; i++) {
             const b = data.berries[i];
             const wp = toWorld(b.place);
-            dummy.position.set(wp[0], wp[1], wp[2]);
-            dummy.scale.setScalar(b.radius);
-            dummy.updateMatrix();
-            berryInstMesh.setMatrixAt(i, dummy.matrix);
-            bAttr[i * 4] = b.shade;
-            bAttr[i * 4 + 1] = b.warm;
-            bAttr[i * 4 + 2] = b.glint;
-            bAttr[i * 4 + 3] = b.snow ? 1.0 : 0.0;
+            const wn = toWorldN(b.out);
+            instPosArr[i * 4] = wp[0];
+            instPosArr[i * 4 + 1] = wp[1];
+            instPosArr[i * 4 + 2] = wp[2];
+            instPosArr[i * 4 + 3] = b.radius;
+            instOutArr[i * 3] = wn[0];
+            instOutArr[i * 3 + 1] = wn[1];
+            instOutArr[i * 3 + 2] = wn[2];
+            instMetaArr[i * 4] = b.shade;
+            instMetaArr[i * 4 + 1] = b.warm;
+            instMetaArr[i * 4 + 2] = b.glint;
+            instMetaArr[i * 4 + 3] = b.snow ? 1.0 : 0.0;
         }
-        berryInstMesh.instanceMatrix.needsUpdate = true;
-        sphereGeo.setAttribute("aBerry", new THREE.InstancedBufferAttribute(bAttr, 4));
-        scene.add(berryInstMesh);
+        berryInstGeo.setAttribute("aInstPos", new THREE.InstancedBufferAttribute(instPosArr, 4));
+        berryInstGeo.setAttribute("aInstOut", new THREE.InstancedBufferAttribute(instOutArr, 3));
+        berryInstGeo.setAttribute("aBerry", new THREE.InstancedBufferAttribute(instMetaArr, 4));
+        berryInstGeo.instanceCount = bCount;
 
-        // 3. Ледяные кристаллы
+        const berryMesh = new THREE.Mesh(berryInstGeo, berryMat);
+        berryMesh.frustumCulled = false;
+        scene.add(berryMesh);
+
+        // 9.3 Ледяные кристаллы
         const iceMesh = new THREE.Mesh(data.iceGeo, iceMat);
+        iceMesh.frustumCulled = false;
         iceMesh.renderOrder = 2;
         scene.add(iceMesh);
 
-        // 4. Гирлянда (96 лампочек)
+        // 9.4 Гирлянда, звёздочки, снежинки и спиральная комета
         const bulbGeo = new THREE.BufferGeometry();
         bulbGeo.setAttribute("position", new THREE.Float32BufferAttribute(data.bulbPos, 3));
         bulbGeo.setAttribute("aPhase", new THREE.Float32BufferAttribute(data.bulbPhase, 1));
         const bulbPoints = new THREE.Points(bulbGeo, bulbMat);
+        bulbPoints.frustumCulled = false;
         bulbPoints.renderOrder = 3;
         scene.add(bulbPoints);
 
-        // 5. Звёздочки
         const sparkGeo = new THREE.BufferGeometry();
         sparkGeo.setAttribute("position", new THREE.Float32BufferAttribute(data.sparkPos, 3));
         sparkGeo.setAttribute("aSpark", new THREE.Float32BufferAttribute(data.sparkMeta, 2));
-        const sparkPoints = new THREE.Points(sparkGeo, sparkleMat);
+        const sparkPoints = new THREE.Points(sparkGeo, sparkMat);
+        sparkPoints.frustumCulled = false;
         sparkPoints.renderOrder = 4;
         scene.add(sparkPoints);
 
-        // 6. Падающие снежинки (кристаллические + мелкие)
         const flakeGeo = new THREE.BufferGeometry();
         flakeGeo.setAttribute("position", new THREE.Float32BufferAttribute(data.flakePos, 3));
         flakeGeo.setAttribute("aFlake", new THREE.Float32BufferAttribute(data.flakeMeta, 4));
         const flakePoints = new THREE.Points(flakeGeo, flakeMat);
+        flakePoints.frustumCulled = false;
         flakePoints.renderOrder = 5;
         scene.add(flakePoints);
 
-        // 7. Спиральный след сборки
-        const trailPoints = new THREE.Points(trailGeo, trailMat);
-        trailPoints.renderOrder = 6;
-        scene.add(trailPoints);
+        const cometPoints = new THREE.Points(cometGeo, cometMat);
+        cometPoints.frustumCulled = false;
+        cometPoints.renderOrder = 6;
+        scene.add(cometPoints);
 
-        resize();
-        loadingOverlay.style.opacity = "0";
-        setTimeout(() => { loadingOverlay.style.display = "none"; }, 320);
-
-        requestAnimationFrame(animate);
-    }
-
-    function updateCellSizeUniform() {
-        const dpr = renderer.getPixelRatio();
-        const isSmallScreen = window.innerWidth < 640;
-        const cw = (state.density === "fine" ? (isSmallScreen ? 6.0 : 6.8) : (isSmallScreen ? 9.5 : 11.2)) * dpr;
-        const ch = cw * 1.28;
-        postMat.uniforms.uCellSize.value.set(cw, ch);
-    }
-
-    function resize() {
-        const w = Math.max(1, viewport.clientWidth);
-        const h = Math.max(1, viewport.clientHeight);
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        renderer.setPixelRatio(dpr);
-        renderer.setSize(w, h, false);
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
-
-        const rw = Math.floor(w * dpr);
-        const rh = Math.floor(h * dpr);
-        createRenderTargets(rw, rh);
-        postMat.uniforms.uResolution.value.set(rw, rh);
-        bulbMat.uniforms.uDpr.value = dpr;
-        flakeMat.uniforms.uDpr.value = dpr;
-        sparkleMat.uniforms.uDpr.value = dpr;
-        trailMat.uniforms.uDpr.value = dpr;
-        updateCellSizeUniform();
-    }
-    window.addEventListener("resize", resize);
-
-    // =========================================================================
-    // 10. ГЛАВНЫЙ ЦИКЛ АНИМАЦИИ (60 FPS)
-    // =========================================================================
-    let lastTs = performance.now();
-    let pointerX = 0, pointerY = 0;
-
-    function updateHud(p) {
-        const pct = Math.round(p * 100);
-        timelineSlider.value = String(Math.round(p * 1000));
-        timelinePct.textContent = `${pct}%`;
-
-        const shownBerries = Math.round(state.totalBerries * smoothstep(0.05, 0.72, p));
-        const frostPct = Math.round(clamp(1.0 - p * 0.82, 0.18, 1.0) * 100);
-        const cols = Math.floor(postMat.uniforms.uResolution.value.x / Math.max(1, postMat.uniforms.uCellSize.value.x));
-        const rows = Math.floor(postMat.uniforms.uResolution.value.y / Math.max(1, postMat.uniforms.uCellSize.value.y));
-        const approxLetters = Math.round(cols * rows * 0.34 * smoothstep(0.02, 0.98, p));
-        hudStats.textContent = `berries ${shownBerries}   frost ${String(frostPct).padStart(3, " ")}%`;
-        hudLetters.textContent = `letters ${approxLetters.toLocaleString("en-US")}`;
-
-        // Плавное появление поздравления во время спиральной сборки
-        const gOp = smoothstep(0.10, 0.45, p);
-        greetingOverlay.style.opacity = String(gOp);
-        greetingOverlay.style.transform = `translate(-50%, ${(-12 * (1 - gOp)).toFixed(1)}px)`;
-
-        // Индикатор угла
-        const degY = (((Math.round((state.yaw * 180) / Math.PI) % 360) + 360) % 360);
-        const degP = Math.round((state.pitch * 180) / Math.PI);
-        angleBadge.textContent = `${degY}° · ${degP >= 0 ? "+" : ""}${degP}°`;
-    }
-
-    function updateLoupe() {
-        if (!state.loupe) return;
-        const rect = canvas.getBoundingClientRect();
-        const dpr = renderer.getPixelRatio();
-        const sx = (pointerX - rect.left) * dpr;
-        const sy = (pointerY - rect.top) * dpr;
-        const sampleSize = 60 * dpr;
-        loupeCtx.clearRect(0, 0, 210, 210);
-        loupeCtx.imageSmoothingEnabled = false;
-        loupeCtx.drawImage(
-            canvas,
-            sx - sampleSize * 0.5,
-            sy - sampleSize * 0.5,
-            sampleSize,
-            sampleSize,
-            0,
-            0,
-            210,
-            210
-        );
-    }
-
-    function animate(ts) {
-        requestAnimationFrame(animate);
-        const dt = Math.min((ts - lastTs) / 1000, 0.05);
-        lastTs = ts;
-
-        state.time += dt;
-        if (state.playing && state.buildProgress < 1.0) {
-            state.buildProgress = Math.min(1.0, state.buildProgress + dt / state.buildDuration);
-        }
-        if (state.autoRotate && !isDragging) {
-            state.targetYaw += dt * 0.34;
-        }
-
-        // Плавная инерция орбиты камеры
-        const lerpK = 1.0 - Math.exp(-dt * 9.5);
-        state.yaw += (state.targetYaw - state.yaw) * lerpK;
-        state.pitch += (state.targetPitch - state.pitch) * lerpK;
-        state.dist += (state.targetDist - state.dist) * lerpK;
-
-        const targetY = 14.0;
-        const cp = Math.cos(state.pitch);
-        camera.position.set(
-            Math.sin(state.yaw) * cp * state.dist,
-            targetY + Math.sin(state.pitch) * state.dist,
-            Math.cos(state.yaw) * cp * state.dist
-        );
-        camera.lookAt(0, targetY, 0);
-
-        // Студийное освещение следует за углом камеры, чтобы букет был ярким на все 360°
-        const camForward = new THREE.Vector3(-camera.position.x, 0, -camera.position.z).normalize();
-        const camRight = new THREE.Vector3(-camForward.z, 0, camForward.x);
-        sharedUniforms.uLightDir.value
-            .copy(camForward).multiplyScalar(-0.62)
-            .addScaledVector(camRight, 0.32)
-            .add(new THREE.Vector3(0, 0.72, 0))
-            .normalize();
-        sharedUniforms.uBackLightDir.value
-            .copy(camForward).multiplyScalar(0.60)
-            .addScaledVector(camRight, -0.55)
-            .add(new THREE.Vector3(0, 0.52, 0))
-            .normalize();
-
-        sharedUniforms.uTime.value = state.time;
-        sharedUniforms.uBuild.value = state.buildProgress;
-        sharedUniforms.uFx.value = state.fxEnabled ? 1.0 : 0.0;
-        postMat.uniforms.uFx.value = state.fxEnabled ? 1.0 : 0.0;
-        postMat.uniforms.uMode.value = state.mode;
-
-        updateSpiralTrail(state.buildProgress, state.time);
-
-        // Проход 1A: Основная 3D-сцена (цвет HDR * 0.5) -> sceneRT
-        sharedUniforms.uPassMode.value = 0.0;
-        renderer.setRenderTarget(sceneRT);
-        renderer.clear();
-        renderer.render(scene, camera);
-
-        // Проход 1B: Карта материалов -> matRT (нужна для ASCII и режима материалов)
-        if (state.mode !== 1) {
-            sharedUniforms.uPassMode.value = 1.0;
-            for (const m of additiveMats) m.blending = THREE.NoBlending;
-            renderer.setRenderTarget(matRT);
-            renderer.clear();
-            renderer.render(scene, camera);
-            for (const m of additiveMats) m.blending = THREE.AdditiveBlending;
-            sharedUniforms.uPassMode.value = 0.0;
-        }
-
-        // Проход 2 и 3: Многоступенчатый Bloom (Threshold + Blur H/V)
-        if (state.fxEnabled && state.mode !== 2) {
-            brightMat.uniforms.tScene.value = sceneRT.texture;
-            renderer.setRenderTarget(bloomA);
-            renderer.render(brightScene, postCam);
-
-            const bw = bloomA.width, bh = bloomA.height;
-            blurMat.uniforms.tInput.value = bloomA.texture;
-            blurMat.uniforms.uDir.value.set(1.6 / bw, 0);
-            renderer.setRenderTarget(bloomB);
-            renderer.render(blurScene, postCam);
-
-            blurMat.uniforms.tInput.value = bloomB.texture;
-            blurMat.uniforms.uDir.value.set(0, 1.6 / bh);
-            renderer.setRenderTarget(bloomA);
-            renderer.render(blurScene, postCam);
-
-            // Второй широкий проход для мягкого праздничного ореола
-            blurMat.uniforms.tInput.value = bloomA.texture;
-            blurMat.uniforms.uDir.value.set(3.2 / bw, 0);
-            renderer.setRenderTarget(bloomB);
-            renderer.render(blurScene, postCam);
-
-            blurMat.uniforms.tInput.value = bloomB.texture;
-            blurMat.uniforms.uDir.value.set(0, 3.2 / bh);
-            renderer.setRenderTarget(bloomA);
-            renderer.render(blurScene, postCam);
-        } else {
-            renderer.setRenderTarget(bloomA);
-            renderer.clear();
-        }
-
-        // Проход 4: Финальный рендер на экран
-        postMat.uniforms.tScene.value = sceneRT.texture;
-        postMat.uniforms.tMat.value = matRT.texture;
-        postMat.uniforms.tBloom.value = bloomA.texture;
-        renderer.setRenderTarget(null);
-        renderer.render(postScene, postCam);
-
-        updateHud(state.buildProgress);
-        updateLoupe();
+        additiveObjects = [bulbMat, sparkMat, flakeMat, cometMat];
     }
 
     // =========================================================================
-    // 11. УПРАВЛЕНИЕ КАМЕРОЙ (МЫШЬ + ТАЧ + ЗУМ)
+    // 10. ОРБИТАЛЬНОЕ 3D-УПРАВЛЕНИЕ (МЫШЬ, ТАЧ, ЗУМ, ЛУПА)
     // =========================================================================
     let isDragging = false;
     let lastX = 0, lastY = 0;
     let pinchDist = 0;
+    let pointerX = 0, pointerY = 0;
 
     function markInteracted() {
         if (!state.interacted) {
@@ -2559,8 +2451,8 @@
         }
     }
 
-    viewport.addEventListener("mousedown", (e) => {
-        if (e.button !== 0) return;
+    viewport.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 && e.pointerType === "mouse") return;
         isDragging = true;
         lastX = e.clientX;
         lastY = e.clientY;
@@ -2568,23 +2460,23 @@
         markInteracted();
     });
 
-    window.addEventListener("mousemove", (e) => {
+    window.addEventListener("pointermove", (e) => {
         pointerX = e.clientX;
         pointerY = e.clientY;
         if (state.loupe) {
-            loupeEl.style.left = `${e.clientX - 105}px`;
-            loupeEl.style.top = `${e.clientY - 105}px`;
+            loupeEl.style.left = `${pointerX - 105}px`;
+            loupeEl.style.top = `${pointerY - 105}px`;
         }
         if (!isDragging) return;
         const dx = e.clientX - lastX;
         const dy = e.clientY - lastY;
         lastX = e.clientX;
         lastY = e.clientY;
-        state.targetYaw -= dx * 0.0075;
-        state.targetPitch = clamp(state.targetPitch + dy * 0.006, -0.78, 0.95);
+        state.targetYaw -= dx * 0.0085;
+        state.targetPitch = clamp(state.targetPitch + dy * 0.0065, -0.85, 1.15);
     });
 
-    window.addEventListener("mouseup", () => {
+    window.addEventListener("pointerup", () => {
         isDragging = false;
         viewport.classList.remove("grabbing");
     });
@@ -2592,113 +2484,123 @@
     viewport.addEventListener("wheel", (e) => {
         e.preventDefault();
         markInteracted();
-        state.targetDist = clamp(state.targetDist * (1 + e.deltaY * 0.0009), 340, 1180);
+        const factor = e.deltaY > 0 ? 1.08 : 0.92;
+        state.targetDist = clamp(state.targetDist * factor, 320, 1250);
     }, { passive: false });
 
-    viewport.addEventListener("dblclick", () => resetCamera());
-
     viewport.addEventListener("touchstart", (e) => {
-        markInteracted();
-        if (e.touches.length === 1) {
-            isDragging = true;
-            lastX = e.touches[0].clientX;
-            lastY = e.touches[0].clientY;
-        } else if (e.touches.length === 2) {
+        if (e.touches.length === 2) {
             isDragging = false;
             pinchDist = Math.hypot(
                 e.touches[0].clientX - e.touches[1].clientX,
                 e.touches[0].clientY - e.touches[1].clientY
             );
+            markInteracted();
         }
     }, { passive: true });
 
     viewport.addEventListener("touchmove", (e) => {
-        if (e.touches.length === 1 && isDragging) {
-            const dx = e.touches[0].clientX - lastX;
-            const dy = e.touches[0].clientY - lastY;
-            lastX = e.touches[0].clientX;
-            lastY = e.touches[0].clientY;
-            state.targetYaw -= dx * 0.0085;
-            state.targetPitch = clamp(state.targetPitch + dy * 0.007, -0.78, 0.95);
-        } else if (e.touches.length === 2) {
-            const nd = Math.hypot(
+        if (e.touches.length === 2) {
+            e.preventDefault();
+            const d = Math.hypot(
                 e.touches[0].clientX - e.touches[1].clientX,
                 e.touches[0].clientY - e.touches[1].clientY
             );
             if (pinchDist > 0) {
-                state.targetDist = clamp(state.targetDist * (pinchDist / nd), 340, 1180);
+                state.targetDist = clamp(state.targetDist * (pinchDist / d), 320, 1250);
             }
-            pinchDist = nd;
+            pinchDist = d;
         }
-    }, { passive: true });
+    }, { passive: false });
 
-    viewport.addEventListener("touchend", (e) => {
-        if (e.touches.length < 2) pinchDist = 0;
-        if (e.touches.length === 0) isDragging = false;
+    viewport.addEventListener("dblclick", () => {
+        resetCameraView();
     });
 
-    function resetCamera() {
+    function resetCameraView() {
         state.targetYaw = 0.0;
         state.targetPitch = 0.08;
         state.targetDist = 690.0;
         showToast("Ракурс сброшен");
     }
 
+    function updateLoupe() {
+        if (!state.loupe) return;
+        const rect = canvas.getBoundingClientRect();
+        const dpr = renderer.getPixelRatio();
+        const cx = (pointerX - rect.left) * dpr;
+        const cy = (pointerY - rect.top) * dpr;
+        const zoom = 3.5;
+        const srcSize = (210 * dpr) / zoom;
+        loupeCtx.fillStyle = "#000000";
+        loupeCtx.fillRect(0, 0, 210, 210);
+        loupeCtx.imageSmoothingEnabled = false;
+        loupeCtx.drawImage(canvas, cx - srcSize * 0.5, cy - srcSize * 0.5, srcSize, srcSize, 0, 0, 210, 210);
+    }
+
     // =========================================================================
-    // 12. КНОПКИ, МОДАЛЬНОЕ ОКНО НАДПИСИ, КОПИРОВАНИЕ ССЫЛКИ И PNG
+    // 11. КНОПКИ, МОДАЛЬНОЕ ОКНО, ЭКСПОРТ PNG И КЛАВИШИ
     // =========================================================================
-    function syncPlayBtn() {
+    function syncPlayButtons() {
         iconPause.classList.toggle("hidden", !state.playing);
         iconPlay.classList.toggle("hidden", state.playing);
     }
 
-    function togglePlay() {
-        if (state.buildProgress >= 0.999 && !state.playing) {
+    btnPlay.addEventListener("click", () => {
+        if (!state.playing && state.buildProgress >= 0.999) {
             state.buildProgress = 0.0;
         }
         state.playing = !state.playing;
-        syncPlayBtn();
-    }
+        syncPlayButtons();
+    });
 
-    function replaySpiral() {
+    btnReplay.addEventListener("click", () => {
         state.buildProgress = 0.0;
         state.playing = true;
-        syncPlayBtn();
-        showToast("3D-сборка по спирали запущена");
-    }
-
-    btnPlay.addEventListener("click", togglePlay);
-    btnReplay.addEventListener("click", replaySpiral);
+        syncPlayButtons();
+        showToast("Спиральное построение букета");
+    });
 
     timelineSlider.addEventListener("input", () => {
         state.buildProgress = Number(timelineSlider.value) / 1000;
         state.playing = false;
-        syncPlayBtn();
+        syncPlayButtons();
     });
 
     btnAutoRotate.addEventListener("click", () => {
         state.autoRotate = !state.autoRotate;
-        btnAutoRotate.className = state.autoRotate
-            ? "px-2 py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-300 text-[11px] font-medium transition-colors flex items-center gap-1 flex-shrink-0"
-            : "px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-zinc-400 text-[11px] font-medium transition-colors flex items-center gap-1 flex-shrink-0";
+        btnAutoRotate.classList.toggle("bg-sky-500/20", state.autoRotate);
+        btnAutoRotate.classList.toggle("border-sky-400/40", state.autoRotate);
+        btnAutoRotate.classList.toggle("text-sky-300", state.autoRotate);
+        btnAutoRotate.classList.toggle("bg-white/5", !state.autoRotate);
+        btnAutoRotate.classList.toggle("border-white/10", !state.autoRotate);
+        btnAutoRotate.classList.toggle("text-zinc-400", !state.autoRotate);
+        showToast(state.autoRotate ? "Автовращение 360° включено" : "Автовращение остановлено");
     });
 
     btnFx.addEventListener("click", () => {
         state.fxEnabled = !state.fxEnabled;
-        btnFx.className = state.fxEnabled
-            ? "px-2 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-medium transition-colors flex-shrink-0"
-            : "px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-zinc-400 text-[11px] font-medium transition-colors flex-shrink-0";
+        sharedUniforms.uFx.value = state.fxEnabled ? 1.0 : 0.0;
+        finalMat.uniforms.uFx.value = state.fxEnabled ? 1.0 : 0.0;
+        btnFx.classList.toggle("bg-amber-500/20", state.fxEnabled);
+        btnFx.classList.toggle("border-amber-400/40", state.fxEnabled);
+        btnFx.classList.toggle("text-amber-300", state.fxEnabled);
+        btnFx.classList.toggle("bg-white/5", !state.fxEnabled);
+        btnFx.classList.toggle("border-white/10", !state.fxEnabled);
+        btnFx.classList.toggle("text-zinc-400", !state.fxEnabled);
+        showToast(state.fxEnabled ? "Эффекты включены" : "Эффекты выключены");
     });
 
     document.querySelectorAll(".mode-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
             const m = btn.dataset.mode;
             state.mode = m === "ascii" ? 0 : m === "3d" ? 1 : 2;
+            finalMat.uniforms.uViewMode.value = state.mode;
             document.querySelectorAll(".mode-btn").forEach((b) => {
                 const active = b === btn;
-                b.className = active
-                    ? "mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors bg-rose-600 text-white"
-                    : "mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors text-zinc-400 hover:text-zinc-200";
+                b.classList.toggle("bg-rose-600", active);
+                b.classList.toggle("text-white", active);
+                b.classList.toggle("text-zinc-400", !active);
             });
         });
     });
@@ -2706,12 +2608,12 @@
     document.querySelectorAll(".dens-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
             state.density = btn.dataset.density;
-            updateCellSizeUniform();
+            updateCellSize();
             document.querySelectorAll(".dens-btn").forEach((b) => {
                 const active = b === btn;
-                b.className = active
-                    ? "dens-btn px-2 py-1.5 rounded-lg text-[11px] font-medium transition-colors bg-zinc-700 text-white"
-                    : "dens-btn px-2 py-1.5 rounded-lg text-[11px] font-medium transition-colors text-zinc-400 hover:text-zinc-200";
+                b.classList.toggle("bg-zinc-700", active);
+                b.classList.toggle("text-white", active);
+                b.classList.toggle("text-zinc-400", !active);
             });
         });
     });
@@ -2720,17 +2622,23 @@
         state.loupe = !state.loupe;
         loupeEl.style.display = state.loupe ? "block" : "none";
         viewport.classList.toggle("loupe-active", state.loupe);
-        btnLoupe.className = state.loupe
-            ? "px-2.5 py-1.5 rounded-xl text-xs font-medium border border-rose-400/50 bg-rose-500/20 text-rose-200 transition-colors flex items-center gap-1.5"
-            : "px-2.5 py-1.5 rounded-xl text-xs font-medium border border-white/10 bg-white/5 hover:bg-white/10 text-zinc-200 transition-colors flex items-center gap-1.5";
+        btnLoupe.classList.toggle("bg-rose-500/25", state.loupe);
+        btnLoupe.classList.toggle("border-rose-400/50", state.loupe);
+        btnLoupe.classList.toggle("text-rose-200", state.loupe);
     }
     btnLoupe.addEventListener("click", toggleLoupe);
-    btnResetView.addEventListener("click", resetCamera);
+    btnResetView.addEventListener("click", resetCameraView);
 
-    btnHideUi.addEventListener("click", () => { uiHidden = true; applyUiVisibility(); });
-    btnShowUi.addEventListener("click", () => { uiHidden = false; applyUiVisibility(); });
+    btnHideUi.addEventListener("click", () => {
+        uiHidden = true;
+        applyUiVisibility();
+    });
+    btnShowUi.addEventListener("click", () => {
+        uiHidden = false;
+        applyUiVisibility();
+    });
 
-    // Модальное окно надписи
+    // Модальное окно редактирования поздравления
     function openTextModal() {
         inputGreetingMain.value = greetingState.title;
         inputGreetingSub.value = greetingState.sub;
@@ -2742,10 +2650,19 @@
         textModal.classList.add("hidden");
         textModal.classList.remove("flex");
     }
-
     btnEditText.addEventListener("click", openTextModal);
     btnCloseModal.addEventListener("click", closeTextModal);
-    textModal.addEventListener("click", (e) => { if (e.target === textModal) closeTextModal(); });
+    textModal.addEventListener("click", (e) => {
+        if (e.target === textModal) closeTextModal();
+    });
+
+    btnApplyText.addEventListener("click", () => {
+        greetingState.title = inputGreetingMain.value.trim();
+        greetingState.sub = inputGreetingSub.value.trim();
+        applyGreetingUI();
+        closeTextModal();
+        showToast("Поздравление обновлено");
+    });
 
     btnClearText.addEventListener("click", () => {
         inputGreetingMain.value = "";
@@ -2754,118 +2671,233 @@
         greetingState.sub = "";
         applyGreetingUI();
         closeTextModal();
-        showToast("Надпись скрыта");
+        showToast("Текст скрыт");
     });
-
-    btnApplyText.addEventListener("click", () => {
-        greetingState.title = inputGreetingMain.value.trim();
-        greetingState.sub = inputGreetingSub.value.trim();
-        applyGreetingUI();
-        closeTextModal();
-        showToast("Надпись обновлена");
-    });
-
-    function copyTextFallback(str) {
-        const ta = document.createElement("textarea");
-        ta.value = str;
-        ta.style.position = "fixed";
-        ta.style.left = "-9999px";
-        document.body.appendChild(ta);
-        ta.select();
-        let ok = false;
-        try { ok = document.execCommand("copy"); } catch (_) { ok = false; }
-        document.body.removeChild(ta);
-        return ok;
-    }
 
     btnCopyLink.addEventListener("click", () => {
-        greetingState.title = inputGreetingMain.value.trim();
-        greetingState.sub = inputGreetingSub.value.trim();
+        const title = inputGreetingMain.value.trim();
+        const sub = inputGreetingSub.value.trim();
+        greetingState.title = title;
+        greetingState.sub = sub;
         applyGreetingUI();
 
         const baseUrl = window.location.origin + window.location.pathname;
         const params = new URLSearchParams();
-        if (greetingState.title !== DEFAULT_GREETING_TITLE) params.set("title", greetingState.title);
-        if (greetingState.sub !== DEFAULT_GREETING_SUB) params.set("sub", greetingState.sub);
+        if (title !== DEFAULT_GREETING_TITLE) params.set("title", title);
+        if (sub !== DEFAULT_GREETING_SUB) params.set("sub", sub);
         if (inputCardMode.checked) params.set("card", "1");
         const query = params.toString();
         const shareUrl = query ? `${baseUrl}?${query}` : baseUrl;
 
-        const copied = copyTextFallback(shareUrl);
-        showToast(copied ? "Персональная ссылка скопирована!" : "Не удалось скопировать ссылку");
+        const copied = copyTextSafe(shareUrl);
+        showToast(copied ? "Ссылка на открытку скопирована!" : "Не удалось скопировать ссылку");
     });
 
-    // Сохранение кадра в PNG (включая красивую надпись сверху)
+    // Сохранение текущего 3D-ракурса с поздравлением в PNG
     btnSave.addEventListener("click", () => {
         try {
             const out = document.createElement("canvas");
             out.width = canvas.width;
             out.height = canvas.height;
-            const ctx = out.getContext("2d");
-            ctx.drawImage(canvas, 0, 0);
+            const octx = out.getContext("2d");
+            octx.drawImage(canvas, 0, 0);
 
             const dpr = renderer.getPixelRatio();
             const title = greetingState.title.trim();
             const sub = greetingState.sub.trim();
             if (title) {
-                const fontSize = Math.round(clamp(out.width * 0.042, 28, 66));
-                ctx.save();
-                ctx.textAlign = "center";
-                ctx.textBaseline = "top";
-                ctx.font = `italic 600 ${fontSize}px 'Cormorant Garamond', Georgia, serif`;
-                const grad = ctx.createLinearGradient(out.width * 0.25, 0, out.width * 0.75, 0);
+                octx.save();
+                octx.textAlign = "center";
+                octx.textBaseline = "top";
+                const fSize = Math.round(Math.min(out.width * 0.052, 54 * dpr));
+                octx.font = `italic 600 ${fSize}px 'Cormorant Garamond', Georgia, serif`;
+                const grad = octx.createLinearGradient(out.width * 0.3, 0, out.width * 0.7, 0);
                 grad.addColorStop(0, "#fff5f5");
-                grad.addColorStop(0.45, "#fde68a");
+                grad.addColorStop(0.5, "#fde68a");
                 grad.addColorStop(1, "#fecdd3");
-                ctx.shadowColor = "rgba(251, 113, 133, 0.5)";
-                ctx.shadowBlur = 18 * dpr;
-                ctx.fillStyle = grad;
-                ctx.fillText(title, out.width * 0.5, 28 * dpr);
+                octx.fillStyle = grad;
+                octx.shadowColor = "rgba(251, 113, 133, 0.5)";
+                octx.shadowBlur = 18 * dpr;
+                octx.fillText(title, out.width * 0.5, 28 * dpr);
                 if (sub) {
-                    const subSize = Math.round(clamp(out.width * 0.013, 12, 22));
-                    ctx.shadowColor = "rgba(0, 0, 0, 0.9)";
-                    ctx.shadowBlur = 8 * dpr;
-                    ctx.font = `400 ${subSize}px 'Inter', sans-serif`;
-                    ctx.fillStyle = "rgba(255, 228, 230, 0.8)";
-                    ctx.fillText(sub, out.width * 0.5, 28 * dpr + fontSize * 1.18);
+                    octx.shadowBlur = 8 * dpr;
+                    octx.shadowColor = "rgba(0,0,0,0.9)";
+                    octx.font = `400 ${Math.round(14 * dpr)}px 'Inter', sans-serif`;
+                    octx.fillStyle = "rgba(255, 228, 230, 0.82)";
+                    octx.fillText(sub, out.width * 0.5, 28 * dpr + fSize * 1.18);
                 }
-                ctx.restore();
+                octx.restore();
             }
 
-            const link = document.createElement("a");
-            link.download = "kokina_bouquet_3d.png";
-            link.href = out.toDataURL("image/png");
-            link.click();
-            showToast("Изображение сохранено в PNG");
+            const a = document.createElement("a");
+            a.download = "kokina_bouquet_3d.png";
+            a.href = out.toDataURL("image/png");
+            a.click();
+            showToast("PNG сохранён");
         } catch (err) {
-            showToast("Ошибка при сохранении PNG");
+            showToast("Не удалось сохранить PNG");
         }
     });
 
-    // Горячие клавиши (игнорируем, пока открыто модальное окно ввода)
     window.addEventListener("keydown", (e) => {
-        if (!textModal.classList.contains("hidden")) {
+        if (textModal.classList.contains("flex")) {
             if (e.key === "Escape") closeTextModal();
             return;
         }
-        if (e.code === "Space") { e.preventDefault(); togglePlay(); }
-        else if (e.key === "r" || e.key === "R" || e.key === "к" || e.key === "К") replaySpiral();
-        else if (e.key === "a" || e.key === "A" || e.key === "ф" || e.key === "Ф") btnAutoRotate.click();
-        else if (e.key === "l" || e.key === "L" || e.key === "д" || e.key === "Д") toggleLoupe();
-        else if (e.key === "0") resetCamera();
+        if (e.code === "Space") {
+            e.preventDefault();
+            btnPlay.click();
+        } else if (e.key === "r" || e.key === "R" || e.key === "к" || e.key === "К") {
+            btnReplay.click();
+        } else if (e.key === "a" || e.key === "A" || e.key === "ф" || e.key === "Ф") {
+            btnAutoRotate.click();
+        } else if (e.key === "l" || e.key === "L" || e.key === "д" || e.key === "Д") {
+            toggleLoupe();
+        } else if (e.key === "0") {
+            resetCameraView();
+        } else if (e.key === "Escape" && uiHidden) {
+            uiHidden = false;
+            applyUiVisibility();
+        }
     });
 
-    // Запуск после загрузки окна
-    window.onload = function () {
-        setTimeout(() => {
-            try {
-                initScene();
-            } catch (err) {
-                loadingStage.textContent = "Ошибка WebGL: " + (err && err.message ? err.message : String(err));
+    // =========================================================================
+    // 12. ГЛАВНЫЙ ЦИКЛ РЕНДЕРА (60 FPS)
+    // =========================================================================
+    let lastTs = performance.now();
+    const keyDir = new THREE.Vector3();
+    const backDir = new THREE.Vector3();
+
+    function animate(now) {
+        requestAnimationFrame(animate);
+
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+        lastTs = now;
+        state.time += dt;
+
+        // Прогресс спиральной сборки сверху вниз
+        if (state.playing) {
+            if (state.buildProgress < 1.0) {
+                state.buildProgress = Math.min(1.0, state.buildProgress + dt / state.buildDuration);
+                if (state.buildProgress >= 1.0) {
+                    state.playing = false;
+                    syncPlayButtons();
+                }
             }
-        }, 30);
-    };
-})();
+        }
+
+        // Автовращение 360° (когда пользователь не тянет камеру)
+        if (state.autoRotate && !isDragging) {
+            const speed = state.buildProgress < 0.99 ? 0.34 : 0.22;
+            state.targetYaw += dt * speed;
+        }
+
+        // Плавная инерция камеры
+        const lerpK = 1 - Math.exp(-dt * 10.0);
+        state.yaw += (state.targetYaw - state.yaw) * lerpK;
+        state.pitch += (state.targetPitch - state.pitch) * lerpK;
+        state.dist += (state.targetDist - state.dist) * lerpK;
+
+        const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+        const sy = Math.sin(state.yaw), cy = Math.cos(state.yaw);
+        camera.position.set(
+            state.dist * cp * sy,
+            state.dist * sp + 12.0,
+            state.dist * cp * cy
+        );
+        camera.lookAt(0, 6.0, 0);
+
+        // Студийное освещение мягко следует за азимутом камеры, чтобы букет сиял со всех 360°
+        const lightYaw = state.yaw + 0.38;
+        keyDir.set(Math.sin(lightYaw) * 0.65, 0.72, Math.cos(lightYaw) * 0.65).normalize();
+        backDir.set(-Math.sin(lightYaw - 0.85) * 0.80, 0.45, -Math.cos(lightYaw - 0.85) * 0.80).normalize();
+        sharedUniforms.uLightDir.value.copy(keyDir);
+        sharedUniforms.uBackLightDir.value.copy(backDir);
+        sharedUniforms.uTime.value = state.time;
+        sharedUniforms.uBuild.value = state.buildProgress;
+
+        // Обновление HUD, таймлайна и плавного появления поздравления
+        const pct = Math.round(state.buildProgress * 100);
+        timelineSlider.value = Math.round(state.buildProgress * 1000);
+        timelinePct.textContent = `${pct}%`;
+
+        const greetFade = smoothstep(0.08, 0.42, state.buildProgress);
+        greetingOverlay.style.opacity = String(greetFade);
+        greetingOverlay.style.transform = `translate(-50%, ${(-12 * (1 - greetFade)).toFixed(1)}px)`;
+
+        const curBerries = Math.round(state.totalBerries * smoothstep(0.05, 0.78, state.buildProgress));
+        const curFrost = Math.round(100 * (1 - smoothstep(0.15, 0.96, state.buildProgress)) * 0.88 + 12);
+        const approxLetters = Math.round(((rtWidth / finalMat.uniforms.uCellSize.value.x) * (rtHeight / finalMat.uniforms.uCellSize.value.y)) * 0.24 * state.buildProgress);
+        hudStats.textContent = `berries ${curBerries}   frost ${String(curFrost).padStart(3, " ")}%`;
+        hudLetters.textContent = `letters ${approxLetters.toLocaleString("en-US")}`;
+
+        const degY = (((state.yaw * 180) / Math.PI) % 360 + 360) % 360;
+        const degP = Math.round((state.pitch * 180) / Math.PI);
+        angleBadge.textContent = `${Math.round(degY)}° · ${degP >= 0 ? "+" : ""}${degP}°`;
+
+        // --- PASS 1: Рендер 3D-цвета (HDR * 0.5) в colorRT ---
+        sharedUniforms.uPassMode.value = 0.0;
+        for (let i = 0; i < additiveObjects.length; i++) {
+            additiveObjects[i].blending = THREE.AdditiveBlending;
+        }
+        renderer.setRenderTarget(colorRT);
+        renderer.setClearColor(0x000000, 0);
+        renderer.clear(true, true, false);
+        renderer.render(scene, camera);
+
+        // --- PASS 2: Рендер точной карты материалов в matRT ---
+        if (state.mode !== 1) {
+            sharedUniforms.uPassMode.value = 1.0;
+            for (let i = 0; i < additiveObjects.length; i++) {
+                additiveObjects[i].blending = THREE.NormalBlending;
+            }
+            renderer.setRenderTarget(matRT);
+            renderer.setClearColor(0x000000, 0);
+            renderer.clear(true, true, false);
+            renderer.render(scene, camera);
+        }
+
+        // --- PASS 3: Праздничный Bloom (выделение ярких участков + 2-этапный Gaussian blur) ---
+        if (state.mode !== 2 && state.fxEnabled) {
+            bloomExtractMat.uniforms.tColor.value = colorRT.texture;
+            postQuad.material = bloomExtractMat;
+            renderer.setRenderTarget(bloomRT1);
+            renderer.render(postScene, postCam);
+
+            for (let pass = 0; pass < 2; pass++) {
+                const spread = pass === 0 ? 1.0 : 2.3;
+                blurMat.uniforms.tTex.value = bloomRT1.texture;
+                blurMat.uniforms.uDir.value.set(spread, 0);
+                postQuad.material = blurMat;
+                renderer.setRenderTarget(bloomRT2);
+                renderer.render(postScene, postCam);
+
+                blurMat.uniforms.tTex.value = bloomRT2.texture;
+                blurMat.uniforms.uDir.value.set(0, spread);
+                renderer.setRenderTarget(bloomRT1);
+                renderer.render(postScene, postCam);
+            }
+        }
+
+        // --- PASS 4: Финальный вывод на экран (ASCII / 3D / Материалы) ---
+        postQuad.material = finalMat;
+        renderer.setRenderTarget(null);
+        renderer.render(postScene, postCam);
+
+        updateLoupe();
+    }
+
+    // Запуск инициализации
+    try {
+        onResize();
+        initSceneObjects();
+        loadingOverlay.style.opacity = "0";
+        setTimeout(() => { loadingOverlay.style.display = "none"; }, 320);
+        requestAnimationFrame(animate);
+    } catch (err) {
+        loadingStage.textContent = "Ошибка инициализации сцены: " + (err && err.message ? err.message : String(err));
+    }
+});
 </script>
 </body>
 </html>
