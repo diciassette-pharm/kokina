@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>С Новым годом, Софа ✨ — 3D-букет Кокина</title>
+    <title>Зимний 3D-букет Кокина ✨</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -176,6 +176,10 @@
                     <label for="input-greeting-sub" class="block text-[11px] text-zinc-400 mb-1">Пожелание (можно оставить пустым)</label>
                     <input id="input-greeting-sub" type="text" maxlength="110" class="w-full rounded-xl bg-black/55 border border-white/15 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-rose-400/70" placeholder="Пусть этот год будет тёплым, светлым и волшебным">
                 </div>
+                <label class="flex items-center gap-2 pt-0.5 text-xs text-zinc-300 cursor-pointer select-none">
+                    <input id="input-card-mode" type="checkbox" checked class="accent-rose-500 w-3.5 h-3.5 rounded">
+                    <span>В ссылке открывать как чистую открытку (без панели)</span>
+                </label>
             </div>
             <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
                 <button id="btn-copy-link" class="px-3 py-2 rounded-xl text-xs font-medium border border-white/15 bg-white/5 hover:bg-white/10 text-zinc-200 transition-colors flex items-center gap-1.5">
@@ -1269,7 +1273,7 @@
         const chars = Array.from(charSet).sort();
         const cols = 8;
         const rows = Math.ceil(chars.length / cols);
-        const tileW = 32, tileH = 48;
+        const tileW = 48, tileH = 64;
 
         const canvas = document.createElement("canvas");
         canvas.width = cols * tileW;
@@ -1277,7 +1281,7 @@
         const ctx = canvas.getContext("2d");
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.fillStyle = "#ffffff";
-        ctx.font = `700 34px "JetBrains Mono", Consolas, "Courier New", monospace`;
+        ctx.font = `700 46px "JetBrains Mono", Consolas, "Courier New", monospace`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
@@ -1406,6 +1410,7 @@
     const btnCloseModal = document.getElementById("btn-close-modal");
     const inputGreetingMain = document.getElementById("input-greeting-main");
     const inputGreetingSub = document.getElementById("input-greeting-sub");
+    const inputCardMode = document.getElementById("input-card-mode");
     const btnCopyLink = document.getElementById("btn-copy-link");
     const btnClearText = document.getElementById("btn-clear-text");
     const btnApplyText = document.getElementById("btn-apply-text");
@@ -1430,11 +1435,12 @@
     }
 
     // Состояние текста поздравления (подхватывает параметры URL или берёт «С Новым годом, Софа»)
+    const urlParams = new URLSearchParams(window.location.search);
+    const isCardModeOnLoad = urlParams.get("card") === "1";
     const greetingState = (() => {
-        const params = new URLSearchParams(window.location.search);
-        const nameParam = params.get("name");
-        const titleParam = params.get("title");
-        const subParam = params.get("sub");
+        const nameParam = urlParams.get("name");
+        const titleParam = urlParams.get("title");
+        const subParam = urlParams.get("sub");
         return {
             title: titleParam !== null ? titleParam : (nameParam ? `С Новым годом, ${nameParam}` : DEFAULT_GREETING_TITLE),
             sub: subParam !== null ? subParam : DEFAULT_GREETING_SUB,
@@ -1515,22 +1521,24 @@
         else url.searchParams.set("title", "");
         if (greetingState.sub.trim()) url.searchParams.set("sub", greetingState.sub.trim());
         else url.searchParams.set("sub", "");
+        if (inputCardMode && inputCardMode.checked) url.searchParams.set("card", "1");
+        else url.searchParams.delete("card");
         copyTextFallback(url.toString());
     });
 
     // Скрытие / возврат панели управления (режим чистой открытки)
-    btnHideUi.addEventListener("click", () => {
-        controlsPanel.classList.add("opacity-0", "pointer-events-none", "translate-y-6");
-        btnShowUi.classList.remove("hidden");
-        btnShowUi.classList.add("flex");
-        hudBox.style.bottom = "20px";
-    });
-    btnShowUi.addEventListener("click", () => {
-        controlsPanel.classList.remove("opacity-0", "pointer-events-none", "translate-y-6");
-        btnShowUi.classList.add("hidden");
-        btnShowUi.classList.remove("flex");
-        hudBox.style.bottom = "";
-    });
+    function setUiHidden(hidden) {
+        controlsPanel.classList.toggle("opacity-0", hidden);
+        controlsPanel.classList.toggle("pointer-events-none", hidden);
+        controlsPanel.classList.toggle("translate-y-6", hidden);
+        btnShowUi.classList.toggle("hidden", !hidden);
+        btnShowUi.classList.toggle("flex", hidden);
+        hudBox.classList.toggle("opacity-0", hidden);
+        angleBadge.classList.toggle("opacity-0", hidden);
+    }
+    btnHideUi.addEventListener("click", () => setUiHidden(true));
+    btnShowUi.addEventListener("click", () => setUiHidden(false));
+    if (isCardModeOnLoad) setUiHidden(true);
 
     function initApp() {
         const renderer = new THREE.WebGLRenderer({
@@ -1613,8 +1621,10 @@
                     vec3 V = normalize(cameraPosition - vWorldPos);
 
                     float rough = bumps3(vWorldPos * 1.3);
-                    float snowBase = (vKind >= 4.5 && vKind <= 9.5 && abs(vKind - 8.0) > 0.5) ? 0.12 : 0.92;
-                    float snow = snowBase * smoothstep(0.44, 0.66, 0.40 * rough + N.y);
+                    bool isPaper = abs(vKind - 8.0) < 0.5;
+                    bool isTrim = (vKind >= 4.5 && vKind <= 9.5 && !isPaper);
+                    float snowBase = isPaper ? 0.14 : (isTrim ? 0.12 : 0.78);
+                    float snow = snowBase * smoothstep(0.46, 0.68, 0.36 * rough + N.y);
 
                     if (uIdPass > 0.5) {
                         float outK = snow > 0.5 ? 10.0 : vKind;
@@ -1624,6 +1634,7 @@
 
                     float cold, flash;
                     chillFactors(vWorldPos, cold, flash);
+                    cold *= isPaper ? 0.30 : 0.62;
 
                     vec3 col = vColor;
                     float luma = dot(col, vec3(0.30, 0.59, 0.11));
@@ -1632,28 +1643,30 @@
                     vec3 warmWhite = vec3(240.0, 246.0, 255.0) / 255.0;
                     vec3 rimCol = vec3(150.0, 196.0, 255.0) / 255.0;
 
-                    col = mix(col, frostCol * (0.46 + 1.5 * luma), cold);
-                    col = mix(col, snowCol, snow);
+                    col = mix(col, frostCol * (0.48 + 1.28 * luma), cold);
+                    col = mix(col, snowCol * 0.96, snow);
                     float gls = vGloss * (1.0 - snow) * (1.0 - 0.5 * cold);
 
-                    // Ключевой свет + мягкий заполняющий свет для кругового 360° обзора
-                    vec3 L = normalize(vec3(0.18, 0.68, 0.58));
-                    vec3 Lfill = normalize(vec3(-0.55, 0.35, -0.65));
-                    vec3 Lback = normalize(vec3(0.70, 0.42, -0.35));
+                    // Сбалансированный студийный свет на все 360° (следует за камерой)
+                    vec3 camRight = normalize(cross(vec3(0.0, 1.0, 0.0), V) + vec3(1e-4, 0.0, 0.0));
+                    vec3 L = normalize(V * 0.50 + vec3(0.0, 0.72, 0.0) + camRight * 0.32);
+                    vec3 Lfill = normalize(-V * 0.30 + vec3(0.0, 0.35, 0.0) - camRight * 0.55);
+                    vec3 Lback = normalize(-V * 0.65 + vec3(0.0, 0.50, 0.0) + camRight * 0.35);
 
-                    float diffKey = clamp(0.22 + 0.78 * dot(N, L), 0.0, 1.0);
-                    float diffFill = 0.28 * max(0.0, dot(N, Lfill));
-                    float lit = 0.28 + 0.84 * diffKey + diffFill;
+                    float diffKey = clamp(0.18 + 0.82 * dot(N, L), 0.0, 1.0);
+                    float diffFill = 0.24 * max(0.0, dot(N, Lfill));
+                    float lit = (isPaper ? 0.24 : 0.28) + (isPaper ? 0.72 : 0.88) * diffKey + diffFill;
 
                     vec3 H = normalize(L + V);
-                    float shine = gls * 0.52 * pow(max(0.0, dot(N, H)), 24.0);
-                    float rim = 0.55 * max(0.0, dot(N, Lback)) * clamp(1.15 - max(0.0, dot(N, V)), 0.0, 1.0);
-                    float fresnelRim = 0.24 * pow(1.0 - max(0.0, dot(N, V)), 2.5);
+                    float shine = gls * 0.60 * pow(max(0.0, dot(N, H)), 24.0);
+                    float rim = 0.54 * max(0.0, dot(N, Lback)) * clamp(1.15 - max(0.0, dot(N, V)), 0.0, 1.0);
+                    float fresnelRim = 0.20 * pow(1.0 - max(0.0, dot(N, V)), 2.6);
+                    float flashGain = isPaper ? 0.09 : 0.28;
 
                     vec3 finalCol = col * lit
                         + shine * warmWhite
-                        + (rim + fresnelRim) * (0.35 + max(col.r, max(col.g, col.b))) * rimCol
-                        + 1.1 * 0.30 * flash * warmWhite * (0.3 + col);
+                        + (rim + fresnelRim) * (0.32 + max(col.r, max(col.g, col.b))) * rimCol
+                        + flashGain * flash * warmWhite * (0.28 + col);
 
                     finalCol += spiralEdgeGlow(uProgress - tRev, snow > 0.5);
                     gl_FragColor = vec4(finalCol, 1.0);
@@ -1718,17 +1731,19 @@
 
                     vec3 N = normalize(vNormal);
                     vec3 V = normalize(cameraPosition - vWorldPos);
-                    vec3 L = normalize(vec3(0.14, 0.68, 0.58));
-                    vec3 Lfill = normalize(vec3(-0.5, 0.3, -0.65));
-                    vec3 Lback = normalize(vec3(0.70, 0.42, -0.35));
+                    vec3 camRight = normalize(cross(vec3(0.0, 1.0, 0.0), V) + vec3(1e-4, 0.0, 0.0));
+                    vec3 L = normalize(V * 0.52 + vec3(0.0, 0.72, 0.0) + camRight * 0.28);
+                    vec3 Lfill = normalize(-V * 0.25 + vec3(0.0, 0.30, 0.0) - camRight * 0.55);
+                    vec3 Lback = normalize(-V * 0.65 + vec3(0.0, 0.48, 0.0) + camRight * 0.35);
 
                     float cold, flash;
                     chillFactors(vCenter, cold, flash);
+                    cold *= 0.44;
                     float shade = vProps.x, glint = vProps.y, warm = vProps.z;
-                    float glow = 0.16 * glint * (1.0 - cold) + 1.1 * flash;
+                    float glow = 0.18 * glint * (1.0 - cold) + 0.88 * flash;
 
                     float toward = dot(N, L);
-                    float lit = clamp(0.22 + 0.78 * toward + 0.24 * max(0.0, dot(N, Lfill)), 0.0, 1.0) * shade;
+                    float lit = clamp(0.26 + 0.78 * toward + 0.24 * max(0.0, dot(N, Lfill)), 0.0, 1.0) * (0.42 + 0.58 * shade);
                     float ndv = clamp(dot(N, V), 0.0, 1.0);
 
                     vec3 snowShade = vec3(84.0, 122.0, 190.0) / 255.0;
@@ -1738,37 +1753,37 @@
                     vec3 col;
                     if (isSnow) {
                         float soft = clamp(lit + 0.10 * bumps3(N * 5.0 + vCenter), 0.0, 1.0);
-                        col = mix(snowShade, snowCol, smoothstep(0.12, 0.72, soft)) * (0.62 + 0.40 * soft) + 0.22 * glow * emberCol;
+                        col = mix(snowShade, snowCol, smoothstep(0.12, 0.72, soft)) * (0.66 + 0.42 * soft) + 0.20 * glow * emberCol;
                     } else {
-                        vec3 bDark = vec3(48.0, 0.0, 8.0) / 255.0;
-                        vec3 bBody = vec3(226.0, 6.0, 20.0) / 255.0;
-                        vec3 bWarm = vec3(255.0, 48.0, 34.0) / 255.0;
+                        vec3 bDark = vec3(56.0, 2.0, 10.0) / 255.0;
+                        vec3 bBody = vec3(242.0, 10.0, 26.0) / 255.0;
+                        vec3 bWarm = vec3(255.0, 56.0, 38.0) / 255.0;
                         vec3 bTip = vec3(40.0, 6.0, 8.0) / 255.0;
-                        vec3 bShine = vec3(255.0, 226.0, 226.0) / 255.0;
+                        vec3 bShine = vec3(255.0, 234.0, 234.0) / 255.0;
                         vec3 rimCol = vec3(150.0, 196.0, 255.0) / 255.0;
                         vec3 frostCol = vec3(196.0, 222.0, 250.0) / 255.0;
                         vec3 iceDeep = vec3(52.0, 108.0, 176.0) / 255.0;
                         vec3 iceEdge = vec3(226.0, 244.0, 255.0) / 255.0;
 
-                        vec3 body = mix(bDark, bBody, smoothstep(0.04, 0.80, lit));
-                        body = mix(body, bWarm, clamp(0.55 * smoothstep(0.70, 1.0, lit) + 0.14 * warm, 0.0, 1.0));
+                        vec3 body = mix(bDark, bBody, smoothstep(0.04, 0.76, lit));
+                        body = mix(body, bWarm, clamp(0.58 * smoothstep(0.66, 1.0, lit) + 0.16 * warm, 0.0, 1.0));
                         float bounce = pow(max(0.0, dot(N, normalize(vec3(0.5, -0.8, 0.25)))), 2.0);
                         body += 0.20 * bounce * bWarm;
-                        body = mix(body, bTip, 0.85 * smoothstep(0.955, 0.985, dot(N, normalize(vOut))));
+                        body = mix(body, bTip, 0.80 * smoothstep(0.955, 0.985, dot(N, normalize(vOut))));
 
                         vec3 H = normalize(L + V);
-                        float shine = 0.82 * smoothstep(0.925, 0.992, dot(N, H)) * shade;
-                        float rim = 0.60 * max(0.0, dot(N, Lback)) * clamp(1.1 - ndv, 0.0, 1.0);
-                        body *= (0.32 + 0.68 * pow(ndv, 0.8));
+                        float shine = 0.92 * smoothstep(0.920, 0.992, dot(N, H)) * (0.48 + 0.52 * shade);
+                        float rim = 0.58 * max(0.0, dot(N, Lback)) * clamp(1.1 - ndv, 0.0, 1.0);
+                        body *= (0.42 + 0.58 * pow(ndv, 0.72));
 
-                        col = body + shine * bShine + 0.45 * rim * rimCol;
-                        col = col * (1.0 + 0.9 * glow) + (0.36 * glow * pow(ndv, 3.0) * (0.3 + lit)) * emberCol;
+                        col = body + shine * bShine + 0.44 * rim * rimCol;
+                        col = col * (1.0 + 0.78 * glow) + (0.36 * glow * pow(ndv, 3.0) * (0.3 + lit)) * emberCol;
 
-                        float speck = smoothstep(0.35, 0.80, bumps3(N * 9.0 + 5.0 * vCenter) + 0.9 * N.y);
-                        col = mix(col, frostCol * (0.35 + 0.65 * lit), 0.55 * speck);
+                        float speck = smoothstep(0.38, 0.82, bumps3(N * 9.0 + 5.0 * vCenter) + 0.9 * N.y);
+                        col = mix(col, frostCol * (0.38 + 0.65 * lit), 0.42 * speck);
 
-                        vec3 ice = mix(iceDeep, iceEdge, smoothstep(0.0, 0.62, lit)) * (0.40 + 0.60 * ndv);
-                        col = mix(col, ice + shine + 0.6 * rim * rimCol, cold);
+                        vec3 ice = mix(iceDeep, iceEdge, smoothstep(0.0, 0.62, lit)) * (0.42 + 0.58 * ndv);
+                        col = mix(col, ice + shine + 0.58 * rim * rimCol, cold);
                     }
 
                     col += spiralEdgeGlow(uProgress - tRev, isSnow);
@@ -1890,10 +1905,10 @@
                     float edge = exp(-pow(edgeDist / 0.085, 2.0));
                     float root = smoothstep(0.42, 0.05, along);
                     float mist = pow(clamp(0.5 + 0.5 * bumps3(vWorldPos * 0.35), 0.0, 1.0), 2.0);
-                    float alpha = clamp(0.32 * (0.6 + 0.9 * mist) + 0.58 * edge + 0.45 * root, 0.0, 0.92);
+                    float alpha = clamp(0.24 * (0.6 + 0.85 * mist) + 0.56 * edge + 0.32 * root, 0.0, 0.82);
 
                     if (uIdPass > 0.5) {
-                        if (alpha < 0.28) discard;
+                        if (alpha < 0.26) discard;
                         gl_FragColor = vec4(11.0 / 255.0, 0.0, 0.0, 1.0);
                         return;
                     }
@@ -1901,17 +1916,18 @@
                     vec3 N = normalize(vNormal);
                     if (!gl_FrontFacing) N = -N;
                     vec3 V = normalize(cameraPosition - vWorldPos);
-                    vec3 L = normalize(vec3(0.14, 0.68, 0.58));
+                    vec3 camRight = normalize(cross(vec3(0.0, 1.0, 0.0), V) + vec3(1e-4, 0.0, 0.0));
+                    vec3 L = normalize(V * 0.50 + vec3(0.0, 0.72, 0.0) + camRight * 0.30);
                     vec3 H = normalize(L + V);
-                    vec3 Lback = normalize(vec3(0.70, 0.42, -0.35));
+                    vec3 Lback = normalize(-V * 0.65 + vec3(0.0, 0.50, 0.0) + camRight * 0.35);
 
                     float facing = abs(dot(N, L));
-                    float fresnel = pow(1.0 - abs(dot(N, V)), 2.2);
-                    float shine = 1.15 * pow(abs(dot(N, H)), 18.0) + 0.45 * pow(max(0.0, dot(N, Lback)), 2.0) + 0.55 * fresnel;
+                    float fresnel = pow(1.0 - abs(dot(N, V)), 2.4);
+                    float shine = 0.95 * pow(abs(dot(N, H)), 18.0) + 0.38 * pow(max(0.0, dot(N, Lback)), 2.0) + 0.48 * fresnel;
 
-                    vec3 iceEdge = vec3(226.0, 244.0, 255.0) / 255.0;
-                    vec3 col = mix(vColor, iceEdge, clamp(edge + 0.72 * root + 0.35 * fresnel, 0.0, 1.0));
-                    vec3 paint = col * (0.45 + 0.85 * facing) + shine * iceEdge;
+                    vec3 iceEdge = vec3(220.0, 242.0, 255.0) / 255.0;
+                    vec3 col = mix(vColor * 0.92, iceEdge, clamp(0.80 * edge + 0.52 * root + 0.34 * fresnel, 0.0, 1.0));
+                    vec3 paint = col * (0.42 + 0.76 * facing) + shine * iceEdge;
                     paint += spiralEdgeGlow(uProgress - tRev, true);
                     gl_FragColor = vec4(paint, alpha);
                 }
@@ -1949,7 +1965,7 @@
                     vec4 mv = viewMatrix * wp;
                     float phase = 0.6364 + uTime * 0.28 * uFx;
                     vWave = pow(0.5 + 0.5 * cos(6.2831853 * (phase - 2.0 * aShare)), 5.0);
-                    gl_PointSize = (18.0 + 34.0 * vWave) * uDpr * (950.0 / max(100.0, -mv.z));
+                    gl_PointSize = (20.0 + 38.0 * vWave) * uDpr * (950.0 / max(100.0, -mv.z));
                     gl_Position = projectionMatrix * mv;
                 }
             `,
@@ -1963,16 +1979,16 @@
                     vec2 uv = gl_PointCoord * 2.0 - 1.0;
                     float r2 = dot(uv, uv);
                     if (r2 > 1.0) discard;
-                    float halo = 0.35 * exp(-r2 * 5.0);
-                    float core = 1.6 * exp(-r2 * 26.0);
-                    float star = vWave * 0.85 * (exp(-uv.y * uv.y * 85.0 - uv.x * uv.x * 2.5) + exp(-uv.x * uv.x * 85.0 - uv.y * uv.y * 2.5));
-                    float inten = (0.35 + 0.95 * vWave) * (halo + core + star) * (0.25 + 0.75 * uFx);
+                    float halo = 0.42 * exp(-r2 * 4.5);
+                    float core = 1.85 * exp(-r2 * 24.0);
+                    float star = vWave * 0.95 * (exp(-uv.y * uv.y * 85.0 - uv.x * uv.x * 2.4) + exp(-uv.x * uv.x * 85.0 - uv.y * uv.y * 2.4));
+                    float inten = (0.42 + 1.15 * vWave) * (halo + core + star) * (0.28 + 0.72 * uFx);
                     if (uIdPass > 0.5) {
-                        if (inten < 0.42) discard;
+                        if (inten < 0.38) discard;
                         gl_FragColor = vec4(12.0 / 255.0, 0.0, 0.0, 1.0);
                         return;
                     }
-                    vec3 c = mix(vec3(1.0, 0.65, 0.25), vec3(1.0, 0.93, 0.78), clamp(core * 0.6, 0.0, 1.0));
+                    vec3 c = mix(vec3(1.0, 0.66, 0.24), vec3(1.0, 0.95, 0.80), clamp(core * 0.6, 0.0, 1.0));
                     gl_FragColor = vec4(c * inten, 1.0);
                 }
             `,
@@ -1981,7 +1997,7 @@
         bulbsPoints.renderOrder = 3;
         scene.add(bulbsPoints);
 
-        // 7. Мерцающие 3D-звёздочки
+        // 7. Мерцающие 3D-звёздочки (в ASCII-режиме рисуются светящимися символами * + ·)
         const sparkMat = new THREE.ShaderMaterial({
             transparent: true,
             depthWrite: false,
@@ -2005,7 +2021,7 @@
                     vWorldPos = wp.xyz;
                     vec4 mv = viewMatrix * wp;
                     vGlow = pow(0.5 + 0.5 * cos(aSpark.x + uTime * 1.85 * uFx), 7.0);
-                    gl_PointSize = aSpark.y * (0.45 + 0.65 * vGlow) * uDpr * (950.0 / max(100.0, -mv.z));
+                    gl_PointSize = aSpark.y * (0.48 + 0.68 * vGlow) * uDpr * (950.0 / max(100.0, -mv.z));
                     gl_Position = projectionMatrix * mv;
                 }
             `,
@@ -2018,15 +2034,15 @@
                     float tRev = spiralRevealTime(vWorldPos, false);
                     if (uProgress < 0.999 && tRev > uProgress) discard;
                     vec2 uv = abs(gl_PointCoord * 2.0 - 1.0);
-                    float star = exp(-uv.y * uv.y * 95.0 - uv.x * uv.x * 2.2) + exp(-uv.x * uv.x * 95.0 - uv.y * uv.y * 2.2) + 0.8 * exp(-dot(uv, uv) * 18.0);
-                    float inten = star * vGlow * 1.45;
+                    float star = exp(-uv.y * uv.y * 90.0 - uv.x * uv.x * 2.2) + exp(-uv.x * uv.x * 90.0 - uv.y * uv.y * 2.2) + 0.85 * exp(-dot(uv, uv) * 16.0);
+                    float inten = star * vGlow * 1.75;
                     if (inten < 0.05) discard;
                     if (uIdPass > 0.5) {
-                        if (inten < 0.35) discard;
+                        if (inten < 0.22) discard;
                         gl_FragColor = vec4(12.0 / 255.0, 0.0, 0.0, 1.0);
                         return;
                     }
-                    gl_FragColor = vec4(vec3(0.94, 0.97, 1.0) * inten, 1.0);
+                    gl_FragColor = vec4(vec3(0.96, 0.98, 1.0) * inten, 1.0);
                 }
             `,
         });
@@ -2034,7 +2050,7 @@
         sparkPoints.renderOrder = 4;
         scene.add(sparkPoints);
 
-        // 8. 3D-падающий снег и шестилучевые снежинки с реальным 3D-параллаксом
+        // 8. 3D-падающий снег и шестилучевые снежинки (в ASCII — чёткие символы * + · без серого фона)
         const snowMat = new THREE.ShaderMaterial({
             transparent: true,
             depthWrite: false,
@@ -2084,19 +2100,19 @@
                         float along = r * cos(PI2 / 12.0 - part);
                         float across = r * sin(PI2 / 12.0 - part);
                         float twig = abs(across - 0.9 * (along - 0.46)) * 0.75;
-                        float shape = exp(-pow(across / 0.075, 2.0)) * step(along, 0.96)
-                                    + 0.8 * exp(-pow(twig / 0.075, 2.0)) * step(across, 0.25) * step(0.42, along);
-                        inten = clamp(shape, 0.0, 1.0) * smoothstep(1.0, 0.78, r) * 0.95 * vis;
+                        float shape = exp(-pow(across / 0.085, 2.0)) * step(along, 0.96)
+                                    + 0.85 * exp(-pow(twig / 0.085, 2.0)) * step(across, 0.26) * step(0.42, along);
+                        inten = clamp(shape, 0.0, 1.0) * smoothstep(1.0, 0.76, r) * 1.18 * vis;
                     } else {
-                        inten = exp(-r * r * 4.5) * 0.85 * vis;
+                        inten = exp(-r * r * 4.2) * 1.08 * vis;
                     }
                     if (inten < 0.05) discard;
                     if (uIdPass > 0.5) {
-                        if (inten < 0.28) discard;
+                        if (inten < 0.16) discard;
                         gl_FragColor = vec4(12.0 / 255.0, 0.0, 0.0, 1.0);
                         return;
                     }
-                    gl_FragColor = vec4(vec3(0.86, 0.93, 1.0) * inten, 1.0);
+                    gl_FragColor = vec4(vec3(0.88, 0.95, 1.0) * inten, 1.0);
                 }
             `,
         });
@@ -2315,9 +2331,9 @@
                 uniform sampler2D tColor;
                 varying vec2 vUv;
                 void main() {
-                    vec3 c = min(texture2D(tColor, vUv).rgb, vec3(1.15));
+                    vec3 c = min(texture2D(tColor, vUv).rgb, vec3(1.35));
                     float peak = max(c.r, max(c.g, c.b));
-                    float m = clamp((peak - 0.46) / 0.54, 0.0, 1.0);
+                    float m = clamp((peak - 0.52) / 0.48, 0.0, 1.0);
                     gl_FragColor = vec4(c * m, 1.0);
                 }
             `,
@@ -2371,7 +2387,7 @@
                 varying vec2 vUv;
 
                 vec3 expose(vec3 c) {
-                    c *= 1.38;
+                    c *= 1.42;
                     float peak = max(max(c.r, max(c.g, c.b)), 1e-6);
                     float shown = peak > 0.75 ? 1.0 - 0.25 * exp(-(peak - 0.75) / 0.25) : peak;
                     vec3 soft = vec3(
@@ -2407,7 +2423,7 @@
                 }
 
                 void main() {
-                    vec3 bloom = max(texture2D(tBloom, vUv).rgb * vec3(0.92, 0.88, 1.0) * 0.82 - 0.002, 0.0) * uFx;
+                    vec3 bloom = max(texture2D(tBloom, vUv).rgb * vec3(0.95, 0.90, 1.0) * 0.78 - 0.002, 0.0) * uFx;
 
                     // Режим 1: 3D-рендер
                     if (uMode > 0.5 && uMode < 1.5) {
@@ -2430,20 +2446,22 @@
 
                     // 2x3 суб-сэмплинг ячейки для контраста и выбора символов краёв
                     vec3 sumC = vec3(0.0);
+                    vec3 maxC = vec3(0.0);
                     float maxK = 0.0;
+                    float hasBody = 0.0;
                     float loL = 10.0, hiL = -1.0;
                     float lL = 0.0, lR = 0.0, lT = 0.0, lB = 0.0;
                     float lTL = 0.0, lTR = 0.0, lBL = 0.0, lBR = 0.0;
-                    vec3 brightC = vec3(0.0), darkC = vec3(0.0);
-                    float wBright = 0.0, wDark = 0.0;
 
                     for (int sy = 0; sy < 3; sy++) {
                         for (int sx = 0; sx < 2; sx++) {
                             vec2 subUv = (cellOrigin + vec2((float(sx) + 0.5) * 0.5, (float(sy) + 0.5) / 3.0) * uCell) / uRes;
-                            vec3 sc = texture2D(tColor, subUv).rgb + 0.22 * texture2D(tBloom, subUv).rgb * uFx;
+                            vec3 sc = texture2D(tColor, subUv).rgb + 0.20 * texture2D(tBloom, subUv).rgb * uFx;
                             float sk = floor(texture2D(tKind, subUv).r * 255.0 + 0.5);
+                            if (sk > 0.5 && sk < 11.5) hasBody = 1.0;
                             maxK = max(maxK, sk);
                             sumC += sc;
+                            maxC = max(maxC, sc);
                             float lum = dot(sc, vec3(0.30, 0.59, 0.11));
                             loL = min(loL, lum);
                             hiL = max(hiL, lum);
@@ -2459,11 +2477,14 @@
 
                     vec3 meanC = sumC / 6.0;
                     float meanMax = max(meanC.r, max(meanC.g, meanC.b));
+                    float peakMax = max(maxC.r, max(maxC.g, maxC.b));
+                    bool isSkySpark = (maxK > 11.5 && hasBody < 0.5);
 
                     // Выбираем букву из слова материала: (col + 5*row) % wordLen
                     float rowTop = floor((uRes.y - pix.y) / uCell.y);
                     float glyphIdx = uBlankIdx;
-                    if (meanMax >= 0.030 && maxK > 0.5) {
+                    bool showGlyph = (maxK > 0.5) && (isSkySpark ? (peakMax >= 0.12) : (meanMax >= 0.032));
+                    if (showGlyph) {
                         vec4 meta = texture2D(tWords, vec2(0.5 / 16.0, (maxK + 0.5) / 16.0));
                         float wLen = max(1.0, floor(meta.g * 255.0 + 0.5));
                         float posInWord = mod(cellCoord.x + 5.0 * rowTop, wLen);
@@ -2471,12 +2492,27 @@
                         glyphIdx = floor(chTex.r * 255.0 + 0.5);
                     }
 
-                    vec3 front = expose(meanC * 1.06);
-                    vec3 back = front * 0.60;
+                    vec3 front;
+                    vec3 back;
+                    if (isSkySpark) {
+                        // Снежинки и звёздочки в небе: яркий светящийся символ (* + ·) на чистом чёрном фоне без серого квадрата
+                        front = expose(maxC * 1.38);
+                        back = vec3(0.0);
+                    } else if (maxK > 11.5) {
+                        // Огонёк гирлянды / искра поверх букета
+                        front = expose(max(meanC * 1.32, maxC * 1.15));
+                        back = expose(meanC * 1.05) * 0.38;
+                    } else {
+                        // Букет: насыщенная плотность для ягод/зелени и чистая читаемость для бумаги/льда
+                        bool isLightMat = (abs(maxK - 8.0) < 0.5 || abs(maxK - 11.0) < 0.5);
+                        float cellFill = isLightMat ? 0.34 : 0.48;
+                        front = expose(meanC * (isLightMat ? 1.18 : 1.30));
+                        back = front * cellFill;
+                    }
 
                     // Контрастные края — подбор штриховых символов и усиление контраста
                     float contrast = hiL - loL;
-                    if (contrast > max(0.11, 0.34 * hiL) && meanMax >= 0.030) {
+                    if (!isSkySpark && contrast > max(0.10, 0.34 * hiL) && meanMax >= 0.032) {
                         float gx = (lR - lL) / 3.0;
                         float gy = (lT - lB) / 2.0;
                         float d1 = (lTR + lBL) - (lTL + lBR);
@@ -2494,11 +2530,11 @@
                             vec4 eTex = texture2D(tWords, vec2((eIdx + 0.5) / 16.0, (14.0 + 0.5) / 16.0));
                             glyphIdx = floor(eTex.r * 255.0 + 0.5);
                         }
-                        front = expose(meanC * 1.28);
-                        back = expose(meanC * 0.68) * 0.55;
+                        front = expose(meanC * 1.38);
+                        back = expose(meanC * 0.65) * 0.32;
                     }
 
-                    float ink = sampleAtlas(glyphIdx, localUv);
+                    float ink = smoothstep(0.16, 0.70, sampleAtlas(glyphIdx, localUv));
                     vec3 asciiCol = mix(back, front, ink);
                     vec3 finalCol = max(bloom, asciiCol);
                     gl_FragColor = vec4(finalCol, 1.0);
@@ -2551,9 +2587,9 @@
         }
 
         function updateCellSize(dpr = Math.min(window.devicePixelRatio || 1, 2)) {
-            const base = densityMode === "fine" ? 5.6 : 8.8;
-            const cw = Math.max(4, Math.round(base * dpr));
-            const ch = Math.max(6, Math.round(base * 1.48 * dpr));
+            const base = densityMode === "fine" ? 6.2 : 9.4;
+            const cw = Math.max(5, Math.round(base * dpr));
+            const ch = Math.max(7, Math.round(base * 1.44 * dpr));
             finalMat.uniforms.uCell.value.set(cw, ch);
         }
 
