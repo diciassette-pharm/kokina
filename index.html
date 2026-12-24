@@ -1,0 +1,2674 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kokina Bouquet 3D — Интерактивное вращение и ASCII</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #000000;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: #e4e4e7;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        #viewport {
+            cursor: grab;
+            touch-action: none;
+        }
+        #viewport.grabbing {
+            cursor: grabbing;
+        }
+        #viewport.loupe-active {
+            cursor: none;
+        }
+        #webgl-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        #loupe {
+            pointer-events: none;
+            box-shadow: 0 12px 42px rgba(0, 0, 0, 0.9), 0 0 0 1.5px rgba(255, 255, 255, 0.38), inset 0 0 18px rgba(0, 0, 0, 0.6);
+            display: none;
+        }
+        .glass-panel {
+            background: rgba(14, 14, 18, 0.78);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.11);
+        }
+        #timeline-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.14);
+            height: 4px;
+            border-radius: 999px;
+            outline: none;
+        }
+        #timeline-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 12px;
+            height: 12px;
+            border-radius: 999px;
+            background: #fb7185;
+            box-shadow: 0 0 10px rgba(251, 113, 133, 0.9);
+            cursor: pointer;
+            transition: transform 0.12s ease;
+        }
+        #timeline-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.25);
+        }
+        #timeline-slider::-moz-range-thumb {
+            width: 12px;
+            height: 12px;
+            border: none;
+            border-radius: 999px;
+            background: #fb7185;
+            box-shadow: 0 0 10px rgba(251, 113, 133, 0.9);
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden bg-black">
+
+    <!-- Интерактивная 3D-область -->
+    <div id="viewport" class="relative w-full h-full overflow-hidden bg-black">
+        <canvas id="webgl-canvas"></canvas>
+
+        <!-- Подсказка 3D-вращения -->
+        <div id="orbit-hint" class="fixed top-4 left-1/2 -translate-x-1/2 z-20 glass-panel px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs text-zinc-300 flex items-center gap-2 pointer-events-none transition-opacity duration-500">
+            <svg class="w-3.5 h-3.5 text-rose-400 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M12 3a9 9 0 1 0 9 9m0-9v5h-5"/>
+            </svg>
+            <span>Тяните мышью или пальцем, чтобы крутить 3D-букет • Колесо / щипок — зум</span>
+        </div>
+
+        <!-- HUD в стиле kokina_bouquet.py -->
+        <div id="hud-box" class="fixed left-4 sm:left-7 bottom-28 sm:bottom-24 z-20 pointer-events-none font-mono leading-snug select-none">
+            <div class="text-xs sm:text-sm font-medium text-[#e1e1e6]">diamondart.dev</div>
+            <div id="hud-stats" class="text-[11px] sm:text-xs text-[#84706c]">berries 0   frost 100%</div>
+            <div id="hud-letters" class="text-[11px] sm:text-xs text-[#84706c]">letters 0</div>
+        </div>
+
+        <!-- Индикатор угла камеры -->
+        <div id="angle-badge" class="fixed top-4 right-4 z-20 glass-panel px-2.5 py-1 rounded-xl text-[10px] font-mono text-zinc-400 pointer-events-none hidden sm:block">
+            0° · 0°
+        </div>
+
+        <!-- Лупа -->
+        <div id="loupe" class="fixed z-40 rounded-full overflow-hidden bg-black" style="width: 210px; height: 210px;">
+            <canvas id="loupe-canvas" width="210" height="210" class="w-full h-full block"></canvas>
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div class="w-2 h-2 rounded-full border border-white/50"></div>
+            </div>
+            <div class="absolute bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-black/75 text-[10px] font-mono text-zinc-200 whitespace-nowrap border border-white/15">
+                ×3.5
+            </div>
+        </div>
+
+        <!-- Экран быстрой сборки 3D-геометрии -->
+        <div id="loading-overlay" class="absolute inset-0 z-30 flex items-center justify-center bg-black/85 backdrop-blur-sm transition-opacity duration-300">
+            <div class="glass-panel rounded-2xl p-6 w-80 max-w-[90vw] shadow-2xl text-center">
+                <div class="w-8 h-8 mx-auto mb-3 rounded-full border-2 border-rose-500/30 border-t-rose-500 animate-spin"></div>
+                <div class="text-sm font-medium text-zinc-100 mb-1">Построение 3D-геометрии букета</div>
+                <div id="loading-stage" class="text-xs text-zinc-400">Ягоды кокины, листья, кристаллы...</div>
+            </div>
+        </div>
+
+        <!-- Уведомления -->
+        <div id="toast" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 glass-panel px-4 py-2 rounded-full text-xs text-zinc-200 opacity-0 pointer-events-none transition-opacity duration-200">
+        </div>
+    </div>
+
+    <!-- Плавающая панель управления -->
+    <div class="fixed bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-30 max-w-[96vw] flex flex-col items-center gap-1.5">
+        <!-- Полоса спирального построения и 3D-вращения -->
+        <div class="glass-panel rounded-2xl px-2.5 sm:px-3 py-1.5 shadow-2xl flex items-center gap-2 sm:gap-2.5 w-full max-w-[580px]">
+            <button id="btn-play" class="p-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white transition-colors flex-shrink-0" title="Пауза / Старт (Пробел)">
+                <svg id="icon-pause" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+                <svg id="icon-play" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 4.5a1 1 0 0 1 1.52-.85l12 7.5a1 1 0 0 1 0 1.7l-12 7.5A1 1 0 0 1 6 19.5v-15Z"/></svg>
+            </button>
+            <button id="btn-replay" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium text-zinc-200 transition-colors flex items-center gap-1 flex-shrink-0" title="Запустить сборку по спирали заново (R)">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/></svg>
+                <span class="hidden sm:inline">Спираль</span>
+            </button>
+            <input id="timeline-slider" type="range" min="0" max="1000" value="0" class="flex-1 min-w-[72px]" aria-label="Прогресс спиральной сборки">
+            <span id="timeline-pct" class="text-[11px] font-mono text-zinc-300 w-8 text-right flex-shrink-0">0%</span>
+            <button id="btn-autorotate" class="px-2 py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-300 text-[11px] font-medium transition-colors flex items-center gap-1 flex-shrink-0" title="Плавное автовращение 360° (A)">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                <span>360°</span>
+            </button>
+            <button id="btn-fx" class="px-2 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-medium transition-colors flex-shrink-0" title="Эффекты: свечение, гирлянда, снег">
+                FX
+            </button>
+        </div>
+
+        <!-- Режимы отображения и инструменты -->
+        <div class="glass-panel rounded-2xl p-1.5 sm:p-2 shadow-2xl flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+            <div class="flex items-center bg-black/45 rounded-xl p-1 border border-white/5">
+                <button data-mode="ascii" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors bg-rose-600 text-white">
+                    ASCII-типографика
+                </button>
+                <button data-mode="3d" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors text-zinc-400 hover:text-zinc-200">
+                    3D-рендер
+                </button>
+                <button data-mode="materials" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors text-zinc-400 hover:text-zinc-200">
+                    Материалы
+                </button>
+            </div>
+
+            <div class="hidden sm:block w-px h-6 bg-white/10"></div>
+
+            <!-- Плотность символов ASCII -->
+            <div class="flex items-center bg-black/45 rounded-xl p-1 border border-white/5" title="Размер символов ASCII">
+                <button data-density="fine" class="dens-btn px-2 py-1.5 rounded-lg text-[11px] font-medium transition-colors bg-zinc-700 text-white">Мелкий</button>
+                <button data-density="medium" class="dens-btn px-2 py-1.5 rounded-lg text-[11px] font-medium transition-colors text-zinc-400 hover:text-zinc-200">Крупный</button>
+            </div>
+
+            <div class="hidden sm:block w-px h-6 bg-white/10"></div>
+
+            <div class="flex items-center gap-1">
+                <button id="btn-loupe" class="px-2.5 py-1.5 rounded-xl text-xs font-medium border border-white/10 bg-white/5 hover:bg-white/10 text-zinc-200 transition-colors flex items-center gap-1.5" title="Включить лупу (L)">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <span class="hidden sm:inline">Лупа</span>
+                </button>
+                <button id="btn-reset-view" class="px-2.5 py-1.5 rounded-xl text-xs font-medium border border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 transition-colors" title="Сбросить ракурс камеры (0)">
+                    Сброс
+                </button>
+                <button id="btn-save" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-medium bg-zinc-100 hover:bg-white text-zinc-950 transition-colors flex items-center gap-1.5" title="Сохранить текущий 3D-ракурс в PNG">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+                    <span>PNG</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+<script>
+(() => {
+    "use strict";
+
+    // =========================================================================
+    // 1. КОНСТАНТЫ ИЗ kokina_bouquet.py
+    //    Система координат Three.js: Y направлен ВВЕРХ, центр букета у (0, 0, 0).
+    //    Преобразование из Python: worldY = CAMERA_CENTER_Y - pyY
+    // =========================================================================
+    const SEED = 12;
+    const CAMERA_CENTER_Y = 408.0;
+    const toY = (pyY) => CAMERA_CENTER_Y - pyY;
+
+    const DOME_CENTER = [0.0, toY(345.0), 0.0]; // [0, +63, 0]
+    const DOME_SIZE = [122.0, 126.0, 118.0];
+    const CLUSTERS = 50, CLUSTER_BERRIES = 15, CLUSTER_RADIUS = 15.0;
+    const BERRY_RADIUS = [7.0, 8.5];
+    const LEAF_LENGTH = [30.0, 43.0], LEAF_WIDTH = 0.40;
+    const COLLAR_LEAVES = 9, FILL_LEAVES = 290;
+    const SPRIGS = 22, SPRIG_LEAVES = 11, SPRIG_LENGTH = [62.0, 96.0];
+    const KNOT_Y = toY(528.0); // -120
+    const STEMS = 24, STEM_RADIUS = 1.9, STEM_END = [606.0, 622.0];
+
+    const ORANGES = [[-0.78, 0.04, 0.62], [0.46, -0.54, 0.70], [0.26, 0.20, 0.94]];
+    const CONES = [[-0.27, 0.12, 0.95], [0.80, -0.02, 0.60]];
+    const GIFTS = [[-0.40, -0.52, 0.75]];
+    const ORNAMENT_RISE = 21.0, ORNAMENT_GAP = 32.0;
+    const ORANGE_RADIUS = 23.0, ORANGE_SEGMENTS = 10;
+    const CONE_RADIUS = 21.0, CONE_HEIGHT = 34.0, CONE_SCALES = 40;
+    const GIFT_SIZE = 12.5;
+
+    const tone = (c) => [c[0] / 255, c[1] / 255, c[2] / 255];
+    const ORANGE_PULP = tone([255, 158, 26]);
+    const ORANGE_DEEP = tone([214, 92, 6]);
+    const ORANGE_PITH = tone([255, 226, 160]);
+    const ORANGE_RIND = tone([236, 116, 10]);
+    const CONE_DARK = tone([26, 14, 12]);
+    const CONE_BODY = tone([112, 76, 56]);
+    const CONE_TIP = tone([226, 230, 240]);
+    const GIFT_DARK = tone([128, 78, 10]);
+    const GIFT_BODY = tone([246, 186, 52]);
+
+    const PAPER_RADIUS = [13.0, 108.0], PAPER_HEIGHT = 112.0, PAPER_PLEAT = 7.0;
+    const PAPER_SHEETS = [
+        [0.84, 1.20, 19, 0.4, tone([104, 122, 150]), tone([206, 220, 238])],
+        [1.00, 0.98, 23, 1.7, tone([92, 56, 34]), tone([206, 148, 98])],
+    ];
+    const PAPER_CREASE = tone([246, 206, 160]);
+    const BOW_DEPTH = 24.0;
+    const BOW_RINGS = [
+        [1, 60.0, -6.0, 15.5], [-1, 60.0, -6.0, 15.5],
+        [1, 42.0, -25.0, 12.0], [-1, 42.0, -25.0, 12.0]
+    ];
+    const BOW_TAILS = [
+        [[[4, 4], [18, 22], [16, 42], [34, 62], [36, 80]], 8.5],
+        [[[-4, 4], [-20, 20], [-18, 40], [-38, 58], [-40, 76]], 8.5],
+    ];
+    const RIBBON_DARK = tone([64, 2, 14]);
+    const RIBBON_BODY = tone([176, 12, 34]);
+    const RIBBON_SHINE = tone([255, 128, 132]);
+
+    const CRYSTALS = 36, CRYSTAL_RADIUS = [10.0, 19.0];
+    const CRYSTAL_LENGTH = [100.0, 226.0], CRYSTAL_FRONT = 0.80;
+    const CRYSTAL_LEAN = [24.0, 54.0], CRYSTAL_RING = [34.0, 74.0];
+    const CRYSTAL_ALPHA = 0.34, CRYSTAL_EDGE = 0.60;
+
+    const GROUND_PY = 606.0;
+    const MOUND = 17.0, MOUND_RADIUS = 95.0, DRIFTS = 3.6;
+    const FALLEN = [[-96, 92], [-74, 118], [84, 122], [112, 88], [22, 146], [-30, 160], [140, 20], [60, 172]];
+    const CAP_SHARE = 0.85, CAP_SIZE = [0.80, 0.98];
+
+    const LEAF_DARK = tone([6, 32, 24]);
+    const LEAF_BODY = tone([18, 82, 50]);
+    const LEAF_PALE = tone([112, 164, 118]);
+    const STEM_COLOR = tone([70, 84, 56]);
+    const STEM_TIP_COLOR = tone([190, 178, 120]);
+    const ICE_DEEP = tone([52, 108, 176]);
+    const ICE_BODY = tone([128, 190, 236]);
+    const ICE_EDGE = tone([226, 244, 255]);
+    const SNOW = tone([222, 236, 255]);
+    const WARM_WHITE = tone([240, 246, 255]);
+
+    const BULBS = 96, BULB_TURNS = 4.5, BULB_SHIFT = 0.6364;
+    const SPARKLES = 56;
+    const FLAKES = 420;
+
+    const NONE_M = 0, GROUND_M = 1, BERRY_M = 2, LEAF_M = 3, STEM_M = 4,
+          ORANGE_M = 5, CONE_M = 6, GIFT_M = 7, PAPER_M = 8, RIBBON_M = 9,
+          SNOW_M = 10, ICE_M = 11, SPARK_M = 12;
+
+    const WORDS = {
+        [BERRY_M]: "kokina",
+        [LEAF_M]: "ruscusleaf",
+        [STEM_M]: "stem",
+        [GROUND_M]: "snowfall",
+        [ORANGE_M]: "orange",
+        [CONE_M]: "pinecone",
+        [GIFT_M]: "gift",
+        [PAPER_M]: "winterbouquet",
+        [RIBBON_M]: "happynewyear",
+        [SNOW_M]: "snow",
+        [ICE_M]: "frozen",
+        [SPARK_M]: "*+\u00b7",
+    };
+
+    const EDGE_DIRECTIONS = ["-", "|", "/", "\\", "^", "_", "+", ":"];
+    const TAU = 2 * Math.PI;
+    const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+
+    // =========================================================================
+    // 2. МАТЕМАТИКА И ДЕТЕРМИНИРОВАННЫЙ ГПСЧ (SEED = 12)
+    // =========================================================================
+    class RNG {
+        constructor(seed) {
+            let s = (seed >>> 0) || 1;
+            this.s0 = this._sm(s);
+            this.s1 = this._sm(this.s0);
+            this.s2 = this._sm(this.s1);
+            this.s3 = this._sm(this.s2);
+            this._spare = null;
+        }
+        _sm(a) {
+            a = (a + 0x9e3779b9) >>> 0;
+            let t = a ^ (a >>> 16);
+            t = Math.imul(t, 0x21f0aaad) >>> 0;
+            t = t ^ (t >>> 15);
+            t = Math.imul(t, 0x735a2d97) >>> 0;
+            return (t ^ (t >>> 15)) >>> 0;
+        }
+        random() {
+            const t = (this.s1 << 9) >>> 0;
+            let r = Math.imul(this.s1, 5);
+            r = ((r << 7) | (r >>> 25)) >>> 0;
+            r = Math.imul(r, 9) >>> 0;
+            this.s2 ^= this.s0; this.s3 ^= this.s1;
+            this.s1 ^= this.s2; this.s0 ^= this.s3;
+            this.s2 ^= t;
+            this.s3 = ((this.s3 << 11) | (this.s3 >>> 21)) >>> 0;
+            return r / 4294967296;
+        }
+        uniform(lo, hi) { return lo + (hi - lo) * this.random(); }
+        normal(mean = 0, std = 1) {
+            if (this._spare !== null) {
+                const v = this._spare; this._spare = null;
+                return mean + std * v;
+            }
+            let u = 0, v = 0;
+            while (u === 0) u = this.random();
+            while (v === 0) v = this.random();
+            const mag = Math.sqrt(-2.0 * Math.log(u));
+            this._spare = mag * Math.sin(TAU * v);
+            return mean + std * mag * Math.cos(TAU * v);
+        }
+    }
+
+    const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+    const smoothstep = (lo, hi, v) => {
+        const t = clamp((v - lo) / (hi - lo), 0, 1);
+        return t * t * (3 - 2 * t);
+    };
+    const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const cross3 = (a, b) => [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0]
+    ];
+    const unit3 = (v) => {
+        const l = Math.hypot(v[0], v[1], v[2]) || 1e-6;
+        return [v[0] / l, v[1] / l, v[2] / l];
+    };
+    const mix3 = (a, b, t) => [
+        a[0] + (b[0] - a[0]) * t,
+        a[1] + (b[1] - a[1]) * t,
+        a[2] + (b[2] - a[2]) * t
+    ];
+    const bumpsPy = (x, pyY, z) => 0.5 * (Math.sin(0.31 * x + 1.7 * Math.sin(0.23 * pyY)) + Math.sin(0.37 * z + 0.29 * pyY));
+    const groundRise = (x, z) => {
+        const drift = Math.sin(0.021 * x + 0.9 * Math.sin(0.013 * z))
+                    + 0.7 * Math.sin(0.034 * z + 0.012 * x + 1.3)
+                    + 0.35 * Math.sin(0.071 * x - 0.052 * z);
+        return DRIFTS * drift + MOUND * Math.exp(-(x * x + z * z) / (MOUND_RADIUS * MOUND_RADIUS));
+    };
+
+    function evenDirectionsPy(count, low) {
+        const out = new Array(count);
+        for (let i = 0; i < count; i++) {
+            const rise = 1 - (i + 0.5) / count * (1 - low);
+            const angle = i * GOLDEN_ANGLE;
+            const flat = Math.sqrt(Math.max(0, 1 - rise * rise));
+            out[i] = [flat * Math.sin(angle), -rise, flat * Math.cos(angle)];
+        }
+        return out;
+    }
+
+    function catmullRom(points, t) {
+        const n = points.length, dim = points[0].length;
+        const pad = new Array(n + 2);
+        pad[0] = points[0].map((v, k) => 2 * v - points[1][k]);
+        for (let i = 0; i < n; i++) pad[i + 1] = points[i];
+        pad[n + 1] = points[n - 1].map((v, k) => 2 * v - points[n - 2][k]);
+        const place = clamp(t, 0, 1) * (n - 1);
+        const idx = Math.min(Math.floor(place), n - 2);
+        const f = place - idx, f2 = f * f, f3 = f2 * f;
+        const a = pad[idx], b = pad[idx + 1], c = pad[idx + 2], d = pad[idx + 3];
+        const res = new Array(dim);
+        for (let k = 0; k < dim; k++) {
+            res[k] = 0.5 * (2 * b[k] + (c[k] - a[k]) * f + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * f2 + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * f3);
+        }
+        return res;
+    }
+
+    // =========================================================================
+    // 3. СБОРЩИК ОБЪЕДИНЁННЫХ 3D-МЕШЕЙ (минимум draw calls -> 60 FPS)
+    // =========================================================================
+    class SolidBuilder {
+        constructor() {
+            this.pos = []; this.norm = []; this.col = [];
+            this.gloss = []; this.kind = []; this.along = [];
+            this.idx = [];
+            this.vCount = 0;
+        }
+        addVertexPy(px, py, pz, nx, ny, nz, r, g, b, gloss, kind, along = 0) {
+            // Преобразуем Y из Python-системы (вниз) в Three.js (вверх)
+            this.pos.push(px, toY(py), pz);
+            this.norm.push(nx, -ny, nz);
+            this.col.push(r, g, b);
+            this.gloss.push(gloss);
+            this.kind.push(kind);
+            this.along.push(along);
+            return this.vCount++;
+        }
+        addGridIndices(base, rows, cols, wrapCols = false) {
+            const cMax = wrapCols ? cols : cols - 1;
+            for (let r = 0; r < rows - 1; r++) {
+                for (let c = 0; c < cMax; c++) {
+                    const cNext = (c + 1) % cols;
+                    const a = base + r * cols + c;
+                    const b = base + r * cols + cNext;
+                    const d = base + (r + 1) * cols + c;
+                    const e = base + (r + 1) * cols + cNext;
+                    this.idx.push(a, d, b, b, d, e);
+                }
+            }
+        }
+        build() {
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute("position", new THREE.Float32BufferAttribute(this.pos, 3));
+            geo.setAttribute("normal", new THREE.Float32BufferAttribute(this.norm, 3));
+            geo.setAttribute("color", new THREE.Float32BufferAttribute(this.col, 3));
+            geo.setAttribute("aGloss", new THREE.Float32BufferAttribute(this.gloss, 1));
+            geo.setAttribute("aKind", new THREE.Float32BufferAttribute(this.kind, 1));
+            geo.setAttribute("aAlong", new THREE.Float32BufferAttribute(this.along, 1));
+            geo.setIndex(this.idx);
+            return geo;
+        }
+    }
+
+    class BerryBuilder {
+        constructor() {
+            this.pos = []; this.norm = [];
+            this.center = []; this.out = []; this.props = [];
+            this.idx = [];
+            this.vCount = 0;
+            // Базовая единичная сфера (10x7 сегментов — гладкая и лёгкая для 1000+ ягод)
+            this.uSeg = 10; this.vSeg = 7;
+            this.sVerts = [];
+            this.sIdx = [];
+            for (let iv = 0; iv <= this.vSeg; iv++) {
+                const phi = Math.PI * iv / this.vSeg;
+                const sp = Math.sin(phi), cp = Math.cos(phi);
+                for (let iu = 0; iu <= this.uSeg; iu++) {
+                    const th = TAU * iu / this.uSeg;
+                    this.sVerts.push([sp * Math.cos(th), cp, sp * Math.sin(th)]);
+                }
+            }
+            const stride = this.uSeg + 1;
+            for (let iv = 0; iv < this.vSeg; iv++) {
+                for (let iu = 0; iu < this.uSeg; iu++) {
+                    const a = iv * stride + iu;
+                    const b = a + 1;
+                    const c = a + stride;
+                    const d = c + 1;
+                    if (iv !== 0) this.sIdx.push(a, c, b);
+                    if (iv !== this.vSeg - 1) this.sIdx.push(b, c, d);
+                }
+            }
+        }
+        addSpherePy(cx, cyPy, cz, radius, outPy, shade, glint, warm, isSnow) {
+            const base = this.vCount;
+            const cy = toY(cyPy);
+            const ox = outPy[0], oy = -outPy[1], oz = outPy[2];
+            for (let i = 0; i < this.sVerts.length; i++) {
+                const sv = this.sVerts[i];
+                this.pos.push(cx + sv[0] * radius, cy + sv[1] * radius, cz + sv[2] * radius);
+                this.norm.push(sv[0], sv[1], sv[2]);
+                this.center.push(cx, cy, cz);
+                this.out.push(ox, oy, oz);
+                this.props.push(shade, glint, warm, isSnow ? 1.0 : 0.0);
+                this.vCount++;
+            }
+            for (let i = 0; i < this.sIdx.length; i++) {
+                this.idx.push(base + this.sIdx[i]);
+            }
+        }
+        build() {
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute("position", new THREE.Float32BufferAttribute(this.pos, 3));
+            geo.setAttribute("normal", new THREE.Float32BufferAttribute(this.norm, 3));
+            geo.setAttribute("aCenter", new THREE.Float32BufferAttribute(this.center, 3));
+            geo.setAttribute("aOut", new THREE.Float32BufferAttribute(this.out, 3));
+            geo.setAttribute("aProps", new THREE.Float32BufferAttribute(this.props, 4));
+            geo.setIndex(this.idx);
+            return geo;
+        }
+    }
+
+    // =========================================================================
+    // 4. ГЕНЕРАЦИЯ ВСЕЙ 3D-ГЕОМЕТРИИ БУКЕТА (kokina_bouquet.py)
+    // =========================================================================
+    function generateBouquetGeometry() {
+        const rng = new RNG(SEED);
+        const solid = new SolidBuilder();
+        const berryBuilder = new BerryBuilder();
+
+        const domeCenterPy = [0.0, 345.0, 0.0];
+        const surfacePy = (way, depth = 0) => [
+            domeCenterPy[0] + way[0] * (DOME_SIZE[0] - depth),
+            domeCenterPy[1] + way[1] * (DOME_SIZE[1] - depth),
+            domeCenterPy[2] + way[2] * (DOME_SIZE[2] - depth),
+        ];
+        const taken = [...ORANGES, ...CONES, ...GIFTS].map(unit3);
+        const isClear = (way, gap) => {
+            const th = gap / DOME_SIZE[0];
+            for (let i = 0; i < taken.length; i++) {
+                if (Math.acos(clamp(dot3(way, taken[i]), -1, 1)) <= th) return false;
+            }
+            return true;
+        };
+        const framePy = (way, upright) => {
+            const w = unit3(way);
+            const face = unit3([w[0], w[1] - upright, w[2] + 0.75]);
+            const side = unit3(cross3([0, 1, 0], face));
+            return [surfacePy(w, -ORNAMENT_RISE), face, side, cross3(face, side)];
+        };
+
+        const berries = [];
+        const twigs = [];
+        const leafSpecs = [];
+
+        // 4.1. Грозди ягод и листья воротничка/заполнения
+        const clusterWays = evenDirectionsPy(CLUSTERS, -0.36);
+        for (let i = 0; i < clusterWays.length; i++) {
+            const way = unit3([
+                clusterWays[i][0] + rng.normal(0, 0.045),
+                clusterWays[i][1] + rng.normal(0, 0.045),
+                clusterWays[i][2] + rng.normal(0, 0.045),
+            ]);
+            if (!isClear(way, ORNAMENT_GAP)) continue;
+            const middle = surfacePy(way, rng.uniform(0, 10));
+            twigs.push(middle);
+            const spin = rng.uniform(0, TAU);
+            const cs = Math.cos(spin), sn = Math.sin(spin);
+            const spots = evenDirectionsPy(CLUSTER_BERRIES, -1.0);
+            for (let j = 0; j < spots.length; j++) {
+                const sp = [cs * spots[j][0] - sn * spots[j][2], spots[j][1], sn * spots[j][0] + cs * spots[j][2]];
+                const dp = dot3(sp, way);
+                if (dp < -0.55) continue;
+                const radius = rng.uniform(BERRY_RADIUS[0], BERRY_RADIUS[1]);
+                const cr = CLUSTER_RADIUS * rng.uniform(0.92, 1.08);
+                const place = [middle[0] + sp[0] * cr, middle[1] + sp[1] * cr, middle[2] + sp[2] * cr];
+                const out = unit3([sp[0] + 0.6 * way[0], sp[1] + 0.6 * way[1], sp[2] + 0.6 * way[2]]);
+                berries.push({ place, out, radius, shade: 0.62 + 0.38 * smoothstep(-0.5, 0.6, dp), snow: false });
+            }
+            const side = unit3(cross3(way, [0.31, 0.2, 0.93]));
+            const other = cross3(way, side);
+            for (let n = 0; n < COLLAR_LEAVES; n++) {
+                const angle = TAU * (n + rng.uniform(-0.3, 0.3)) / COLLAR_LEAVES;
+                const out = [
+                    Math.cos(angle) * side[0] + Math.sin(angle) * other[0],
+                    Math.cos(angle) * side[1] + Math.sin(angle) * other[1],
+                    Math.cos(angle) * side[2] + Math.sin(angle) * other[2],
+                ];
+                const rise = rng.uniform(0.12, 0.80);
+                leafSpecs.push([
+                    [middle[0] - way[0] * 5 + out[0] * 9, middle[1] - way[1] * 5 + out[1] * 9, middle[2] - way[2] * 5 + out[2] * 9],
+                    unit3([out[0] * Math.cos(rise) + way[0] * Math.sin(rise), out[1] * Math.cos(rise) + way[1] * Math.sin(rise), out[2] * Math.cos(rise) + way[2] * Math.sin(rise)]),
+                    way, rng.uniform(LEAF_LENGTH[0], LEAF_LENGTH[1]), 0.86
+                ]);
+            }
+        }
+        const fillWays = evenDirectionsPy(FILL_LEAVES, -0.82);
+        for (let i = 0; i < fillWays.length; i++) {
+            const way = unit3([fillWays[i][0] + rng.normal(0, 0.06), fillWays[i][1] + rng.normal(0, 0.06), fillWays[i][2] + rng.normal(0, 0.06)]);
+            if (!isClear(way, 0.75 * ORNAMENT_GAP)) continue;
+            leafSpecs.push([surfacePy(way, 30), unit3([way[0] + rng.normal(0, 0.42), way[1] + rng.normal(0, 0.42), way[2] + rng.normal(0, 0.42)]), way, rng.uniform(LEAF_LENGTH[0], LEAF_LENGTH[1]), 0.62]);
+        }
+
+        // 4.2. Веточки (sprigs)
+        const riseOpts = [0.05, 0.50, 0.95, 1.30];
+        for (let n = 0; n < SPRIGS; n++) {
+            const angle = TAU * (n + rng.uniform(-0.25, 0.25)) / SPRIGS;
+            const rise = riseOpts[n % 4] + rng.uniform(-0.12, 0.12);
+            const way = unit3([Math.cos(rise) * Math.sin(angle), -Math.sin(rise), Math.cos(rise) * Math.cos(angle)]);
+            const length = rng.uniform(SPRIG_LENGTH[0], SPRIG_LENGTH[1]);
+            const start = surfacePy(way, 34);
+            const bend = unit3([way[0], way[1] - 0.55, way[2]]);
+            const line = [];
+            for (let i = 0; i <= SPRIG_LEAVES; i++) {
+                const t = i / SPRIG_LEAVES;
+                line.push([
+                    start[0] + way[0] * length * t + (bend[0] - way[0]) * length * 0.5 * t * t,
+                    start[1] + way[1] * length * t + (bend[1] - way[1]) * length * 0.5 * t * t,
+                    start[2] + way[2] * length * t + (bend[2] - way[2]) * length * 0.5 * t * t,
+                ]);
+            }
+            twigs.push(start);
+            twigs.push([start, line[SPRIG_LEAVES]]);
+            for (let i = 2; i <= SPRIG_LEAVES; i++) {
+                const along = unit3([line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1], line[i][2] - line[i - 1][2]]);
+                const side = unit3(cross3(along, [Math.sin(2.4 * i), 0.4, Math.cos(2.4 * i)]));
+                const sgn = (i % 2) ? 1 : -1;
+                const aim = (i === SPRIG_LEAVES) ? along : unit3([along[0] * 0.75 + side[0] * sgn, along[1] * 0.75 + side[1] * sgn, along[2] * 0.75 + side[2] * sgn]);
+                leafSpecs.push([line[i], aim, unit3([way[0], way[1], way[2] + 0.5]), rng.uniform(LEAF_LENGTH[0], LEAF_LENGTH[1]) * (0.95 - 0.25 * i / SPRIG_LEAVES), 1.0]);
+            }
+            for (const i of [5, 7]) {
+                const d = unit3([rng.normal(0, 1), rng.normal(0, 1), rng.normal(0, 1)]);
+                berries.push({ place: [line[i][0] + d[0] * 5, line[i][1] + d[1] * 5, line[i][2] + d[2] * 5], out: way, radius: rng.uniform(5.0, 6.2), shade: 1.0, snow: false });
+            }
+        }
+
+        // 4.3. Листья рускуса (меш)
+        const lRows = 6, lCols = 5;
+        for (let idx = 0; idx < leafSpecs.length; idx++) {
+            const [base, aim, out, length, light] = leafSpecs[idx];
+            const cr = cross3(aim, out);
+            const side = unit3([cr[0] + rng.normal(0, 0.28), cr[1] + rng.normal(0, 0.28), cr[2] + rng.normal(0, 0.28)]);
+            const face = unit3(cross3(side, aim));
+            const curl = rng.uniform(-0.10, 0.24);
+            const tint = rng.uniform(0, 1);
+            const vStart = solid.vCount;
+            for (let r = 0; r < lRows; r++) {
+                const u = r / (lRows - 1);
+                const wide = (Math.pow(u, 0.62) * Math.pow(1 - u, 0.95) * 2.05 + 0.02 * (1 - u)) * length * LEAF_WIDTH * 0.5;
+                const along = u * length;
+                const slope = 2 * curl * u;
+                const cDrop = curl * length * u * u;
+                const cMix = clamp(0.45 + 0.45 * u + 0.35 * (tint - 0.5), 0, 1);
+                const bCol = mix3(LEAF_DARK, LEAF_BODY, cMix);
+                const edgeU = smoothstep(0.90, 1.0, u);
+                for (let c = 0; c < lCols; c++) {
+                    const v = -1 + 2 * c / (lCols - 1);
+                    const across = v * wide;
+                    const lift = 0.34 * Math.abs(across) - cDrop;
+                    const px = base[0] + along * aim[0] + across * side[0] + lift * face[0];
+                    const py = base[1] + along * aim[1] + across * side[1] + lift * face[1];
+                    const pz = base[2] + along * aim[2] + across * side[2] + lift * face[2];
+                    const sv = v < 0 ? -0.34 : v > 0 ? 0.34 : 0;
+                    const norm = unit3([face[0] - sv * side[0] + slope * aim[0], face[1] - sv * side[1] + slope * aim[1], face[2] - sv * side[2] + slope * aim[2]]);
+                    const av = Math.abs(v);
+                    const vein = Math.exp(-((v / 0.10) ** 2)) + (av > 0.15 ? 0.28 * Math.pow(Math.max(0, Math.cos(v * 13)), 3) : 0);
+                    const edge = smoothstep(0.80, 0.98, av) + edgeU;
+                    const pMix = clamp(0.42 * vein + 0.50 * edge, 0, 0.8) * (0.7 + 0.5 * tint);
+                    const col = mix3(bCol, LEAF_PALE, pMix);
+                    solid.addVertexPy(px, py, pz, norm[0], norm[1], norm[2], col[0] * light, col[1] * light, col[2] * light, 0.55, LEAF_M);
+                }
+            }
+            solid.addGridIndices(vStart, lRows, lCols);
+        }
+
+        // Хелпер для трубок (стебли и ленты подарка)
+        const addTube = (line, radii, colors, kind, gloss = 0.15, segs = 6) => {
+            const n = line.length;
+            const vStart = solid.vCount;
+            for (let i = 0; i < n; i++) {
+                const p0 = line[i > 0 ? i - 1 : 0], p1 = line[i < n - 1 ? i + 1 : n - 1];
+                const tan = unit3([p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]]);
+                const side = unit3(cross3(tan, [0.02, 0.1, 1.0]));
+                const other = cross3(tan, side);
+                const p = line[i], rad = radii[i], col = colors[i];
+                for (let s = 0; s < segs; s++) {
+                    const a = TAU * s / segs;
+                    const ca = Math.cos(a), sa = Math.sin(a);
+                    const nx = ca * side[0] + sa * other[0];
+                    const ny = ca * side[1] + sa * other[1];
+                    const nz = ca * side[2] + sa * other[2];
+                    solid.addVertexPy(p[0] + nx * rad, p[1] + ny * rad, p[2] + nz * rad, nx, ny, nz, col[0], col[1], col[2], gloss, kind);
+                }
+            }
+            solid.addGridIndices(vStart, n, segs, true);
+        };
+
+        // 4.4. Стебли и ветки
+        for (let i = 0; i < twigs.length; i++) {
+            const tw = twigs[i];
+            if (Array.isArray(tw[0])) {
+                const [b, e] = tw;
+                const steps = 6;
+                const line = [], rads = [], cols = [];
+                const col = [STEM_COLOR[0] * 0.8, STEM_COLOR[1] * 0.8, STEM_COLOR[2] * 0.8];
+                for (let s = 0; s < steps; s++) {
+                    const t = s / (steps - 1);
+                    line.push([b[0] + (e[0] - b[0]) * t, b[1] + (e[1] - b[1]) * t, b[2] + (e[2] - b[2]) * t]);
+                    rads.push(0.75); cols.push(col);
+                }
+                addTube(line, rads, cols, STEM_M, 0.15, 5);
+            } else {
+                const ang = i * 2.4, steps = 12;
+                const waist = [6 * Math.sin(ang), 528.0, 6 * Math.cos(ang)];
+                const mid = [tw[0] * 0.21 + waist[0] * 0.5, tw[1] * 0.5 + waist[1] * 0.5, tw[2] * 0.21 + waist[2] * 0.5];
+                const pts = [waist, mid, tw];
+                const line = [], rads = [], cols = [];
+                const col = [STEM_COLOR[0] * 0.75, STEM_COLOR[1] * 0.75, STEM_COLOR[2] * 0.75];
+                for (let s = 0; s < steps; s++) { line.push(catmullRom(pts, s / (steps - 1))); rads.push(1.2); cols.push(col); }
+                addTube(line, rads, cols, STEM_M, 0.15, 5);
+            }
+        }
+        for (let n = 0; n < STEMS; n++) {
+            const ang = n * 2.4, far = Math.sqrt((n + 0.5) / STEMS), steps = 14;
+            const top = [9 * far * Math.sin(ang), 516.0, 9 * far * Math.cos(ang)];
+            const end = [34 * far * Math.sin(ang + 0.5), rng.uniform(STEM_END[0], STEM_END[1]), 30 * far * Math.cos(ang + 0.5)];
+            const mid = [(top[0] + end[0]) * 0.5, (top[1] + end[1]) * 0.5, (top[2] + end[2]) * 0.5];
+            const pts = [top, mid, end];
+            const k1 = rng.uniform(0.3, 0.9), k2 = rng.uniform(0.3, 0.9);
+            const sh = rng.uniform(0.8, 1.25);
+            const baseC = [STEM_COLOR[0] * sh, STEM_COLOR[1] * sh, STEM_COLOR[2] * sh];
+            const line = [], rads = [], cols = [];
+            for (let s = 0; s < steps; s++) {
+                const t = s / (steps - 1);
+                line.push(catmullRom(pts, t));
+                const knots = Math.exp(-(((t - k1) / 0.025) ** 2)) + Math.exp(-(((t - k2) / 0.025) ** 2));
+                rads.push(STEM_RADIUS * (1 + 0.35 * knots));
+                cols.push(mix3(baseC, STEM_TIP_COLOR, smoothstep(0.96, 1.0, t)));
+            }
+            addTube(line, rads, cols, STEM_M, 0.15, 6);
+        }
+
+        // 4.5. Дольки апельсина (лицевая + обратная + боковая кожура для обзора 360°)
+        ORANGES.forEach((way, num) => {
+            const spin = 0.7 * num;
+            const [middle, face, side, other] = framePy(way, 0.10);
+            const rings = 14, angs = 40;
+            for (const backOffset of [0.0, -4.0]) {
+                const vStart = solid.vCount;
+                const nSign = backOffset === 0.0 ? 1.0 : -1.0;
+                for (let r = 0; r < rings; r++) {
+                    const rho = r / (rings - 1);
+                    for (let j = 0; j < angs; j++) {
+                        const a = TAU * j / angs;
+                        const ca = Math.cos(a), sa = Math.sin(a);
+                        const fx = ca * side[0] + sa * other[0], fy = ca * side[1] + sa * other[1], fz = ca * side[2] + sa * other[2];
+                        const size = ORANGE_RADIUS * (1 + 0.022 * Math.sin(3 * a + spin));
+                        const bend = 1.4 * rho * rho * Math.sin(2 * a + spin) + 0.7 * rho * rho * Math.sin(5 * a) + backOffset;
+                        const px = middle[0] + fx * rho * size + bend * face[0];
+                        const py = middle[1] + fy * rho * size + bend * face[1];
+                        const pz = middle[2] + fz * rho * size + bend * face[2];
+                        const cell = (a + spin) * ORANGE_SEGMENTS / TAU;
+                        const gap = Math.abs(cell - Math.round(cell)) * TAU / ORANGE_SEGMENTS * rho * ORANGE_RADIUS;
+                        const fiber = 0.5 + 0.5 * Math.sin(a * 61 + 3 * Math.sin(rho * 9 + Math.floor(cell) * 2.1)) * Math.sin(rho * 14 + 4 * Math.sin(a * 13));
+                        let col = mix3(ORANGE_DEEP, ORANGE_PULP, clamp(0.50 + 0.45 * fiber - 0.35 * smoothstep(0.35, 0.0, rho), 0, 1));
+                        const pith = Math.exp(-((gap / 0.75) ** 2)) * smoothstep(0.05, 0.16, rho) + smoothstep(0.83, 0.87, rho) + 0.9 * smoothstep(0.13, 0.08, rho);
+                        col = mix3(col, ORANGE_PITH, clamp(pith, 0, 1) * 0.92);
+                        col = mix3(col, ORANGE_RIND, smoothstep(0.91, 0.945, rho));
+                        col = mix3(col, CONE_DARK, 0.8 * smoothstep(0.055, 0.03, rho));
+                        const cff = cross3(face, [fx, fy, fz]);
+                        const sCell = rho < 0.85 ? 0.30 * Math.sin(cell * TAU) : 0;
+                        const rEdge = 0.9 * smoothstep(0.90, 1.0, rho);
+                        const norm = unit3([nSign * face[0] + sCell * cff[0] + rEdge * fx, nSign * face[1] + sCell * cff[1] + rEdge * fy, nSign * face[2] + sCell * cff[2] + rEdge * fz]);
+                        solid.addVertexPy(px, py, pz, norm[0], norm[1], norm[2], col[0] * 0.86, col[1] * 0.86, col[2] * 0.86, 0.22, ORANGE_M);
+                    }
+                }
+                solid.addGridIndices(vStart, rings, angs, true);
+            }
+            // Боковая кожура
+            const vSide = solid.vCount;
+            for (let ui = 0; ui < 2; ui++) {
+                for (let j = 0; j < angs; j++) {
+                    const a = TAU * j / angs;
+                    const ca = Math.cos(a), sa = Math.sin(a);
+                    const fx = ca * side[0] + sa * other[0], fy = ca * side[1] + sa * other[1], fz = ca * side[2] + sa * other[2];
+                    const size = ORANGE_RADIUS * (1 + 0.022 * Math.sin(3 * a + spin));
+                    const bend = 1.4 * Math.sin(2 * a + spin) + 0.7 * Math.sin(5 * a) - 4.0 * ui;
+                    solid.addVertexPy(middle[0] + fx * size + bend * face[0], middle[1] + fy * size + bend * face[1], middle[2] + fz * size + bend * face[2], fx, fy, fz, ORANGE_RIND[0] * 0.85, ORANGE_RIND[1] * 0.85, ORANGE_RIND[2] * 0.85, 0.4, ORANGE_M);
+                }
+            }
+            solid.addGridIndices(vSide, 2, angs, true);
+        });
+
+        // 4.6. Сосновые шишки
+        CONES.forEach((way) => {
+            const [middle, axis, side, other] = framePy(way, 0.55);
+            const rows = 5, cols = 5;
+            for (let n = 0; n < CONE_SCALES; n++) {
+                const t = (n + 0.5) / CONE_SCALES;
+                const angle = n * GOLDEN_ANGLE;
+                const ca = Math.cos(angle), sa = Math.sin(angle);
+                const out = [ca * side[0] + sa * other[0], ca * side[1] + sa * other[1], ca * side[2] + sa * other[2]];
+                const rise = 0.10 + 1.25 * Math.pow(t, 1.3);
+                const aim = [out[0] * Math.cos(rise) + axis[0] * Math.sin(rise), out[1] * Math.cos(rise) + axis[1] * Math.sin(rise), out[2] * Math.cos(rise) + axis[2] * Math.sin(rise)];
+                const across = cross3(axis, out);
+                let lift = cross3(aim, across);
+                lift = [-lift[0], -lift[1], -lift[2]];
+                if (dot3(lift, axis) <= 0) lift = [-lift[0], -lift[1], -lift[2]];
+                const oRad = CONE_RADIUS * 0.45 * Math.pow(1 - t, 0.7);
+                const base = [middle[0] + axis[0] * CONE_HEIGHT * (t - 0.42) + out[0] * oRad, middle[1] + axis[1] * CONE_HEIGHT * (t - 0.42) + out[1] * oRad, middle[2] + axis[2] * CONE_HEIGHT * (t - 0.42) + out[2] * oRad];
+                const length = CONE_RADIUS * (0.74 - 0.42 * t), wide = CONE_RADIUS * (0.42 - 0.22 * t);
+                const sTone = 0.72 + 0.28 * t;
+                const vStart = solid.vCount;
+                for (let r = 0; r < rows; r++) {
+                    const u = r / (rows - 1);
+                    const sh = Math.sqrt(clamp(1 - clamp((u - 0.62) / 0.38, 0, 1) ** 2, 0, 1)) * (0.45 + 0.55 * smoothstep(0, 0.6, u));
+                    const cBody = mix3(CONE_DARK, CONE_BODY, smoothstep(0.15, 0.75, u));
+                    const rimU = smoothstep(0.74, 0.95, u), aimTip = 0.55 * smoothstep(0.7, 1.0, u);
+                    for (let c = 0; c < cols; c++) {
+                        const v = -1 + 2 * c / (cols - 1);
+                        const swell = 0.16 * length * (1 - v * v) * u + 0.20 * length * u * u * u;
+                        const px = base[0] + u * length * aim[0] + v * sh * wide * across[0] + swell * lift[0];
+                        const py = base[1] + u * length * aim[1] + v * sh * wide * across[1] + swell * lift[1];
+                        const pz = base[2] + u * length * aim[2] + v * sh * wide * across[2] + swell * lift[2];
+                        const norm = unit3([lift[0] + 0.75 * v * across[0] + aimTip * aim[0], lift[1] + 0.75 * v * across[1] + aimTip * aim[1], lift[2] + 0.75 * v * across[2] + aimTip * aim[2]]);
+                        const rim = clamp(rimU + 0.35 * smoothstep(0.80, 1.0, Math.abs(v)) * u, 0, 1);
+                        const col = mix3(cBody, CONE_TIP, 0.88 * rim);
+                        solid.addVertexPy(px, py, pz, norm[0], norm[1], norm[2], col[0] * sTone, col[1] * sTone, col[2] * sTone, 0.30, CONE_M);
+                    }
+                }
+                solid.addGridIndices(vStart, rows, cols);
+            }
+        });
+
+        // 4.7. Золотой подарок с красной лентой
+        GIFTS.forEach((way) => {
+            const [middle, face, side, other] = framePy(way, 0.50);
+            const turn = 0.55, ct = Math.cos(turn), st = Math.sin(turn);
+            const axes = [
+                [side[0] * ct + face[0] * st, side[1] * ct + face[1] * st, side[2] * ct + face[2] * st],
+                [face[0] * ct - side[0] * st, face[1] * ct - side[1] * st, face[2] * ct - side[2] * st],
+                other,
+            ];
+            const steps = 11;
+            for (let ax = 0; ax < 3; ax++) {
+                const first = axes[(ax + 1) % 3], second = axes[(ax + 2) % 3];
+                for (const sign of [-1, 1]) {
+                    const norm = [sign * axes[ax][0], sign * axes[ax][1], sign * axes[ax][2]];
+                    const vStart = solid.vCount;
+                    for (let r = 0; r < steps; r++) {
+                        const u = -1 + 2 * r / (steps - 1);
+                        for (let c = 0; c < steps; c++) {
+                            const v = -1 + 2 * c / (steps - 1);
+                            const px = middle[0] + GIFT_SIZE * (norm[0] + u * first[0] + v * second[0]);
+                            const py = middle[1] + GIFT_SIZE * (norm[1] + u * first[1] + v * second[1]);
+                            const pz = middle[2] + GIFT_SIZE * (norm[2] + u * first[2] + v * second[2]);
+                            const foil = bumpsPy(px * 1.7, py * 1.7, pz * 1.7) + 0.5 * Math.sin(u * 17 + 3 * Math.sin(v * 9));
+                            let col = mix3(GIFT_DARK, GIFT_BODY, clamp(0.72 + 0.30 * foil, 0, 1));
+                            col = mix3(col, WARM_WHITE, 0.45 * smoothstep(0.90, 0.97, Math.max(Math.abs(u), Math.abs(v))));
+                            const isRibbon = Math.min(Math.abs(u), Math.abs(v)) < 0.18;
+                            if (isRibbon) col = [RIBBON_BODY[0] * 1.25, RIBBON_BODY[1] * 1.25, RIBBON_BODY[2] * 1.25];
+                            const tilt = unit3([norm[0] + 0.20 * foil * first[0] + 0.15 * Math.cos(9 * v) * second[0], norm[1] + 0.20 * foil * first[1] + 0.15 * Math.cos(9 * v) * second[1], norm[2] + 0.20 * foil * first[2] + 0.15 * Math.cos(9 * v) * second[2]]);
+                            solid.addVertexPy(px, py, pz, tilt[0], tilt[1], tilt[2], col[0], col[1], col[2], 0.9, isRibbon ? RIBBON_M : GIFT_M);
+                        }
+                    }
+                    solid.addGridIndices(vStart, steps, steps);
+                }
+            }
+            const topSign = axes[2][1] > 0 ? -1 : 1;
+            const top = [middle[0] + topSign * axes[2][0] * GIFT_SIZE, middle[1] + topSign * axes[2][1] * GIFT_SIZE, middle[2] + topSign * axes[2][2] * GIFT_SIZE];
+            const rCol = [RIBBON_BODY[0] * 1.3, RIBBON_BODY[1] * 1.3, RIBBON_BODY[2] * 1.3];
+            for (const sign of [-1, 1]) {
+                const line = [], rads = [], cols = [];
+                for (let i = 0; i < 18; i++) {
+                    const s = TAU * i / 17;
+                    const a0 = sign * 7.5 * (1 - Math.cos(s)) * 0.5;
+                    const ay = 3.4 * Math.sin(s) - 3.2 * (1 - Math.cos(s)) * 0.5;
+                    line.push([top[0] + a0 * axes[0][0] + 1.5 * face[0], top[1] + a0 * axes[0][1] + ay + 1.5 * face[1], top[2] + a0 * axes[0][2] + 1.5 * face[2]]);
+                    rads.push(1.5); cols.push(rCol);
+                }
+                addTube(line, rads, cols, RIBBON_M, 0.6, 5);
+            }
+        });
+
+        // 4.8. Двухслойная гофрированная бумага
+        for (const [scale, height, folds, offset, dark, body] of PAPER_SHEETS) {
+            const rows = 26, cols = 110;
+            const pts = [], colArr = [];
+            for (let r = 0; r < rows; r++) {
+                const t = r / (rows - 1), t08 = Math.pow(t, 0.80);
+                for (let c = 0; c < cols; c++) {
+                    const a = TAU * c / cols;
+                    const bend = folds * a / TAU + offset + 0.35 * Math.sin(3 * a + offset);
+                    const pleat = 2 * Math.abs(bend - Math.floor(bend) - 0.5);
+                    const corner = 1 + 0.20 * Math.sin(4 * a + 2.1 * offset) + 0.09 * Math.sin(7 * a + offset);
+                    const rad = scale * (PAPER_RADIUS[0] + (PAPER_RADIUS[1] - PAPER_RADIUS[0]) * t08 + PAPER_PLEAT * (pleat - 0.5) * (0.25 + t));
+                    const px = rad * Math.sin(a), py = 528.0 - PAPER_HEIGHT * height * t * corner, pz = rad * Math.cos(a);
+                    pts.push([px, py, pz]);
+                    const crease = Math.exp(-(((1 - pleat) / 0.09) ** 2)) + 0.6 * Math.exp(-((pleat / 0.07) ** 2));
+                    const fiber = 0.5 + 0.5 * bumpsPy(px * 2.3, py * 0.9, pz * 2.3);
+                    let col = mix3(dark, body, clamp(0.42 + 0.42 * pleat + 0.16 * fiber + 0.15 * t, 0, 1));
+                    const dip = 1 - 0.38 * Math.exp(-((pleat / 0.10) ** 2));
+                    col = [col[0] * dip, col[1] * dip, col[2] * dip];
+                    col = mix3(col, PAPER_CREASE, 0.30 * clamp(crease, 0, 1));
+                    const powder = smoothstep(0.955, 0.985, t + 0.020 * bumpsPy(px * 0.8, py * 0.8, pz * 0.8));
+                    col = mix3(col, [SNOW[0] * 1.15, SNOW[1] * 1.15, SNOW[2] * 1.15], powder);
+                    colArr.push(col);
+                }
+            }
+            const vStart = solid.vCount;
+            for (let r = 0; r < rows; r++) {
+                const r0 = Math.max(0, r - 1), r1 = Math.min(rows - 1, r + 1);
+                for (let c = 0; c < cols; c++) {
+                    const c0 = (c - 1 + cols) % cols, c1 = (c + 1) % cols;
+                    const p = pts[r * cols + c];
+                    const pr0 = pts[r0 * cols + c], pr1 = pts[r1 * cols + c];
+                    const pc0 = pts[r * cols + c0], pc1 = pts[r * cols + c1];
+                    const norm = unit3(cross3([pr1[0] - pr0[0], pr1[1] - pr0[1], pr1[2] - pr0[2]], [pc1[0] - pc0[0], pc1[1] - pc0[1], pc1[2] - pc0[2]]));
+                    const col = colArr[r * cols + c];
+                    solid.addVertexPy(p[0], p[1], p[2], norm[0], norm[1], norm[2], col[0], col[1], col[2], 0.12, PAPER_M);
+                }
+            }
+            solid.addGridIndices(vStart, rows, cols, true);
+        }
+
+        // 4.9. Атласный бант и хвостики ленты
+        const addRibbon = (spine, sides, widths, alongs, pleats, wrapRows = false) => {
+            const rows = spine.length, cols = 9;
+            const pts = [], colArr = [];
+            for (let r = 0; r < rows; r++) {
+                const sp = spine[r], sd = sides[r], w = widths[r], al = alongs[r], pl = pleats[r];
+                const sin3Al = 1.3 * Math.sin(3 * al);
+                for (let c = 0; c < cols; c++) {
+                    const v = -1 + 2 * c / (cols - 1);
+                    const fold = Math.sin(v * 7.5 + sin3Al) * pl;
+                    pts.push([sp[0] + sd[0] * w * v, sp[1] + sd[1] * w * v, sp[2] + sd[2] * w * v + fold * 1.6]);
+                    const edge = smoothstep(0.86, 0.97, Math.abs(v));
+                    let col = mix3(RIBBON_DARK, RIBBON_BODY, clamp(0.68 + 0.5 * fold, 0, 1));
+                    col = mix3(col, RIBBON_SHINE, 0.65 * edge);
+                    colArr.push(col);
+                }
+            }
+            const vStart = solid.vCount;
+            for (let r = 0; r < rows; r++) {
+                const r0 = wrapRows ? (r - 1 + rows) % rows : Math.max(0, r - 1);
+                const r1 = wrapRows ? (r + 1) % rows : Math.min(rows - 1, r + 1);
+                for (let c = 0; c < cols; c++) {
+                    const c0 = Math.max(0, c - 1), c1 = Math.min(cols - 1, c + 1);
+                    const p = pts[r * cols + c];
+                    const pr0 = pts[r0 * cols + c], pr1 = pts[r1 * cols + c];
+                    const pc0 = pts[r * cols + c0], pc1 = pts[r * cols + c1];
+                    const norm = unit3(cross3([pr1[0] - pr0[0], pr1[1] - pr0[1], pr1[2] - pr0[2]], [pc1[0] - pc0[0], pc1[1] - pc0[1], pc1[2] - pc0[2]]));
+                    const col = colArr[r * cols + c];
+                    solid.addVertexPy(p[0], p[1], p[2], norm[0], norm[1], norm[2], col[0], col[1], col[2], 0.75, RIBBON_M, alongs[r]);
+                }
+            }
+            solid.addGridIndices(vStart, rows, cols, false);
+        };
+
+        for (const [sideSign, length, rise, width] of BOW_RINGS) {
+            const n = 28, spine = [], lean = [], widths = [], alongs = [], pleats = [];
+            for (let i = 0; i < n; i++) {
+                const s = i / (n - 1);
+                const out = Math.pow(clamp(Math.sin(Math.PI * s), 0, 1), 0.75);
+                spine.push([sideSign * length * out, 528.0 + rise * out + 9 * Math.sin(TAU * s) * out, BOW_DEPTH + 11 * Math.cos(Math.PI * s) * (0.35 + out)]);
+                lean.push(unit3([-0.22 * sideSign * Math.sign(rise + 12), 1, 0.35 * Math.cos(Math.PI * s)]));
+                widths.push(width * (0.30 + 0.70 * out) * (1 - 0.34 * smoothstep(0.72, 1.0, out)));
+                alongs.push(0);
+                pleats.push(0.35 + 0.9 * Math.exp(-(((out - 0.3) / 0.35) ** 2)));
+            }
+            addRibbon(spine, lean, widths, alongs, pleats);
+        }
+        { // Узел банта
+            const n = 14, spine = [], lean = [], widths = [], alongs = [], pleats = [];
+            for (let i = 0; i < n; i++) {
+                const s = -1 + 2 * i / (n - 1);
+                spine.push([9.5 * s, 528.0, BOW_DEPTH + 15 + 5 * Math.sqrt(Math.max(0, 1.02 - s * s))]);
+                lean.push([0.06, 1, 0]); widths.push(10.5 - 1.5 * (1 - s * s)); alongs.push(0); pleats.push(0.5);
+            }
+            addRibbon(spine, lean, widths, alongs, pleats);
+        }
+        { // Поясок вокруг стеблей
+            const n = 36, spine = [], lean = [], widths = [], alongs = [], pleats = [];
+            for (let i = 0; i < n; i++) {
+                const a = TAU * i / (n - 1);
+                spine.push([17.0 * Math.sin(a), 528.0, 17.0 * Math.cos(a)]);
+                lean.push([0, 1, 0]); widths.push(7.5); alongs.push(0); pleats.push(0.4);
+            }
+            addRibbon(spine, lean, widths, alongs, pleats, true);
+        }
+        BOW_TAILS.forEach(([points, width], num) => {
+            const n = 28, flat = [];
+            for (let i = 0; i < n; i++) flat.push(catmullRom(points, i / (n - 1)));
+            const spine = [], across = [], widths = [], alongs = [], pleats = [];
+            for (let i = 0; i < n; i++) {
+                const s = i / (n - 1);
+                const twist = 0.95 * Math.sin(TAU * 1.25 * s + 1.9 * num);
+                spine.push([flat[i][0], 528.0 + flat[i][1], BOW_DEPTH + 8 + 7 * Math.sin(5 * s + num)]);
+                const f0 = flat[Math.max(0, i - 1)], f1 = flat[Math.min(n - 1, i + 1)];
+                const tl = Math.hypot(f1[0] - f0[0], f1[1] - f0[1]) || 1e-6;
+                const tx = (f1[0] - f0[0]) / tl, ty = (f1[1] - f0[1]) / tl;
+                across.push([-ty * Math.cos(twist), tx * Math.cos(twist), Math.sin(twist)]);
+                widths.push(width * (0.55 + 0.45 * smoothstep(0, 0.2, s)));
+                alongs.push(s); pleats.push(0.35);
+            }
+            addRibbon(spine, across, widths, alongs, pleats);
+        });
+
+        // 4.10. Упавшие ягоды и снежные шапки
+        for (const [fx, fz] of FALLEN) {
+            const radius = rng.uniform(BERRY_RADIUS[0], BERRY_RADIUS[1]);
+            const fy = GROUND_PY - groundRise(fx, fz) - 0.62 * radius;
+            berries.push({ place: [fx, fy, fz], out: unit3([rng.normal(0, 1), rng.normal(0, 1), rng.normal(0, 1)]), radius, shade: 0.95, snow: false });
+        }
+        const redBerriesCount = berries.length;
+        for (let i = 0; i < redBerriesCount; i++) {
+            const b = berries[i];
+            const rise = -b.out[1];
+            if (rise < 0.02 || rng.random() > CAP_SHARE) continue;
+            const size = b.radius * rng.uniform(CAP_SIZE[0], CAP_SIZE[1]) * (0.82 + 0.18 * rise);
+            const sh = [rng.uniform(-0.14, 0.14) * b.radius, -0.50 * b.radius, rng.uniform(-0.10, 0.12) * b.radius];
+            berries.push({ place: [b.place[0] + sh[0], b.place[1] + sh[1], b.place[2] + sh[2]], out: b.out, radius: size, shade: 1.0, snow: true });
+            if (rise > 0.55 && rng.random() < 0.55) {
+                const sh2 = [rng.uniform(-0.8, 0.8) * b.radius, -0.45 * b.radius, rng.uniform(-0.5, 0.8) * b.radius];
+                berries.push({ place: [b.place[0] + sh2[0], b.place[1] + sh2[1], b.place[2] + sh2[2]], out: b.out, radius: b.radius * rng.uniform(0.55, 0.8), shade: 1.0, snow: true });
+            }
+        }
+
+        let frostSum = 0;
+        for (let i = 0; i < berries.length; i++) {
+            const b = berries[i];
+            const glint = Math.pow(0.5 + 0.5 * Math.sin(rng.uniform(0, TAU)), 4);
+            const warm = rng.random();
+            berryBuilder.addSpherePy(b.place[0], b.place[1], b.place[2], b.radius, b.out, b.shade, glint, warm, b.snow);
+            const far = clamp(Math.hypot(b.place[0], b.place[1] - 345.0, b.place[2]) / 185.0, 0, 1);
+            frostSum += 1 - smoothstep(-0.05, 0.28, 1.1 - 0.9 * far);
+        }
+
+        // 4.11. 36 ледяных шестигранных кристаллов вокруг основания
+        const icePos = [], iceNorm = [], iceCol = [], iceProps = [], iceIdx = [];
+        let iceVCount = 0;
+        const rngIce = new RNG(SEED * 97 + 9);
+        for (let n = 0; n < CRYSTALS; n++) {
+            const angle = n * 2.39996;
+            const share = (n % 4) / 3;
+            const front = Math.max(0, Math.cos(angle));
+            const lean = (CRYSTAL_LEAN[0] + (CRYSTAL_LEAN[1] - CRYSTAL_LEAN[0]) * clamp(share + rngIce.uniform(-0.15, 0.15), 0, 1)) * Math.PI / 180;
+            const length = (CRYSTAL_LENGTH[1] - (CRYSTAL_LENGTH[1] - CRYSTAL_LENGTH[0]) * share) * rngIce.uniform(0.82, 1.08) * (1 - CRYSTAL_FRONT * front * 0.45);
+            const radius = rngIce.uniform(CRYSTAL_RADIUS[0], CRYSTAL_RADIUS[1]) * (0.72 + 0.28 * length / CRYSTAL_LENGTH[1]);
+            const away = CRYSTAL_RING[0] + (CRYSTAL_RING[1] - CRYSTAL_RING[0]) * share;
+            const flat = [Math.sin(angle), 0, Math.cos(angle)];
+            const base = [flat[0] * away, GROUND_PY + 8, flat[2] * away];
+            const axis = unit3([flat[0] * Math.sin(lean) + rngIce.normal(0, 0.05), -Math.cos(lean) + rngIce.normal(0, 0.05), flat[2] * Math.sin(lean) + rngIce.normal(0, 0.05)]);
+            const side = unit3(cross3(axis, [0.3, 0.2, 0.9]));
+            const other = cross3(axis, side);
+            const spinOff = rngIce.uniform(0, 1);
+            const turns = [];
+            for (let k = 0; k < 6; k++) turns.push(TAU * k / 6 + spinOff + rngIce.uniform(-0.16, 0.16));
+            turns.push(turns[0] + TAU);
+            const ring = turns.map((a) => [Math.cos(a) * side[0] + Math.sin(a) * other[0], Math.cos(a) * side[1] + Math.sin(a) * other[1], Math.cos(a) * side[2] + Math.sin(a) * other[2]]);
+            const shBase = length - radius * rngIce.uniform(1.1, 2.3);
+            const shoulder = [];
+            for (let k = 0; k < 6; k++) shoulder.push(shBase - rngIce.uniform(0, 0.5) * radius);
+            shoulder.push(shoulder[0]);
+            const low = ring.map((r) => [r[0] * radius * 1.06, r[1] * radius * 1.06, r[2] * radius * 1.06]);
+            const high = ring.map((r, k) => [r[0] * radius * 0.88 + axis[0] * shoulder[k], r[1] * radius * 0.88 + axis[1] * shoulder[k], r[2] * radius * 0.88 + axis[2] * shoulder[k]]);
+            const axR = rngIce.uniform(-0.35, 0.35) * radius, ayR = rngIce.uniform(-0.35, 0.35) * radius;
+            const apex = [axis[0] * length + side[0] * axR + other[0] * ayR, axis[1] * length + side[1] * axR + other[1] * ayR, axis[2] * length + side[2] * axR + other[2] * ayR];
+            const toneScale = rngIce.uniform(0.68, 1.22);
+
+            const pushIceFace = (p0, p1, p2, p3, isTri, ringDir) => {
+                const midTop = isTri ? p2 : [(p2[0] + p3[0]) * 0.5, (p2[1] + p3[1]) * 0.5, (p2[2] + p3[2]) * 0.5];
+                const midBot = [(p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5, (p0[2] + p1[2]) * 0.5];
+                let norm = unit3(cross3([p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], [midTop[0] - midBot[0], midTop[1] - midBot[1], midTop[2] - midBot[2]]));
+                if (dot3(norm, ringDir) <= 0) norm = [-norm[0], -norm[1], -norm[2]];
+
+                const verts = isTri ? [p0, p1, p2] : [p0, p1, p2, p3];
+                const uvs = isTri ? [[0, 0], [1, 0], [0.5, 1]] : [[0, 0], [1, 0], [0, 1], [1, 1]];
+                const v0 = iceVCount;
+                for (let k = 0; k < verts.length; k++) {
+                    const lp = verts[k];
+                    const along = clamp((lp[0] * axis[0] + lp[1] * axis[1] + lp[2] * axis[2]) / length, 0, 1);
+                    const col = mix3(ICE_DEEP, ICE_BODY, clamp(0.25 + 0.7 * along, 0, 1));
+                    icePos.push(base[0] + lp[0], toY(base[1] + lp[1]), base[2] + lp[2]);
+                    iceNorm.push(norm[0], -norm[1], norm[2]);
+                    iceCol.push(col[0] * toneScale, col[1] * toneScale, col[2] * toneScale);
+                    // aIceProps: (uEdge, vEdge, along, isTri)
+                    iceProps.push(uvs[k][0], uvs[k][1], along, isTri ? 1.0 : 0.0);
+                    iceVCount++;
+                }
+                if (isTri) {
+                    iceIdx.push(v0, v0 + 1, v0 + 2);
+                } else {
+                    iceIdx.push(v0, v0 + 1, v0 + 2, v0 + 1, v0 + 3, v0 + 2);
+                }
+            };
+
+            for (let face = 0; face < 6; face++) {
+                pushIceFace(low[face], low[face + 1], high[face], high[face + 1], false, ring[face]);
+                pushIceFace(high[face], high[face + 1], apex, null, true, ring[face]);
+            }
+        }
+        const iceGeo = new THREE.BufferGeometry();
+        iceGeo.setAttribute("position", new THREE.Float32BufferAttribute(icePos, 3));
+        iceGeo.setAttribute("normal", new THREE.Float32BufferAttribute(iceNorm, 3));
+        iceGeo.setAttribute("color", new THREE.Float32BufferAttribute(iceCol, 3));
+        iceGeo.setAttribute("aIceProps", new THREE.Float32BufferAttribute(iceProps, 4));
+        iceGeo.setIndex(iceIdx);
+
+        // 4.12. Снежный холм под букетом (круглая сетка 360°)
+        const gRings = 34, gSegs = 72, gMaxR = 390;
+        const gPos = [], gNorm = [], gIdx = [];
+        for (let r = 0; r <= gRings; r++) {
+            const rad = (r / gRings) * gMaxR;
+            for (let s = 0; s < gSegs; s++) {
+                const a = TAU * s / gSegs;
+                const x = rad * Math.cos(a), z = rad * Math.sin(a);
+                const rise = groundRise(x, z);
+                const pyY = GROUND_PY - rise;
+                const e = groundRise(x + 1, z) - rise;
+                const n = groundRise(x, z + 1) - rise;
+                const norm = unit3([-e, 1.0, -n]);
+                gPos.push(x, toY(pyY), z);
+                gNorm.push(norm[0], norm[1], norm[2]);
+            }
+        }
+        for (let r = 0; r < gRings; r++) {
+            for (let s = 0; s < gSegs; s++) {
+                const sN = (s + 1) % gSegs;
+                const a = r * gSegs + s, b = r * gSegs + sN;
+                const c = (r + 1) * gSegs + s, d = (r + 1) * gSegs + sN;
+                gIdx.push(a, c, b, b, c, d);
+            }
+        }
+        const groundGeo = new THREE.BufferGeometry();
+        groundGeo.setAttribute("position", new THREE.Float32BufferAttribute(gPos, 3));
+        groundGeo.setAttribute("normal", new THREE.Float32BufferAttribute(gNorm, 3));
+        groundGeo.setIndex(gIdx);
+
+        // 4.13. Гирлянда (96 лампочек по спирали), искры и 3D-снег
+        const rngFx = new RNG(SEED * 31 + 5);
+        const bulbPos = [], bulbShare = [];
+        for (let i = 0; i < BULBS; i++) {
+            const share = (i + 0.5) / BULBS;
+            const rise = 0.50 - 1.42 * share;
+            const angle = TAU * BULB_TURNS * share;
+            const flat = Math.sqrt(1 - Math.min(Math.abs(rise), 0.97) ** 2);
+            const off = rngFx.uniform(14, 22);
+            const bx = flat * Math.sin(angle) * (DOME_SIZE[0] + off) + rngFx.normal(0, 3.0);
+            const by = 345.0 + rise * (DOME_SIZE[1] + off) + rngFx.normal(0, 3.0);
+            const bz = flat * Math.cos(angle) * (DOME_SIZE[2] + off) + rngFx.normal(0, 3.0);
+            bulbPos.push(bx, toY(by), bz);
+            bulbShare.push(share);
+        }
+        const bulbGeo = new THREE.BufferGeometry();
+        bulbGeo.setAttribute("position", new THREE.Float32BufferAttribute(bulbPos, 3));
+        bulbGeo.setAttribute("aShare", new THREE.Float32BufferAttribute(bulbShare, 1));
+
+        const sparkPos = [], sparkProps = [];
+        for (let i = 0; i < SPARKLES; i++) {
+            const w = unit3([rngFx.normal(0, 1), rngFx.normal(0, 0.8), rngFx.normal(0, 1)]);
+            const sc = rngFx.uniform(0.75, 1.38);
+            sparkPos.push(w[0] * sc * 155, toY(365 + w[1] * sc * 175), w[2] * sc * 155);
+            sparkProps.push(rngFx.uniform(0, TAU), rngFx.uniform(14.0, 32.0));
+        }
+        const sparkGeo = new THREE.BufferGeometry();
+        sparkGeo.setAttribute("position", new THREE.Float32BufferAttribute(sparkPos, 3));
+        sparkGeo.setAttribute("aSpark", new THREE.Float32BufferAttribute(sparkProps, 2));
+
+        const snowPos = [], snowProps = [];
+        for (let i = 0; i < FLAKES; i++) {
+            const isCrystal = i < 48 ? 1.0 : 0.0;
+            snowPos.push(rngFx.uniform(-340, 340), rngFx.uniform(-240, 310), rngFx.uniform(-340, 340));
+            snowProps.push(
+                rngFx.uniform(0, TAU),                 // фаза качания
+                isCrystal ? rngFx.uniform(18, 34) : rngFx.uniform(3.5, 9.5), // размер
+                rngFx.uniform(18, 46),                 // скорость падения
+                isCrystal
+            );
+        }
+        const snowGeo = new THREE.BufferGeometry();
+        snowGeo.setAttribute("position", new THREE.Float32BufferAttribute(snowPos, 3));
+        snowGeo.setAttribute("aSnow", new THREE.Float32BufferAttribute(snowProps, 4));
+
+        return {
+            solidGeo: solid.build(),
+            berryGeo: berryBuilder.build(),
+            iceGeo,
+            groundGeo,
+            bulbGeo,
+            sparkGeo,
+            snowGeo,
+            berriesCount: redBerriesCount,
+            frostMean: frostSum / Math.max(1, berries.length),
+        };
+    }
+
+    // =========================================================================
+    // 5. АТЛАС ГЛИФОВ И ТЕКСТУРА СЛОВ ДЛЯ REAL-TIME WEBGL ASCII-ШЕЙДЕРА
+    // =========================================================================
+    function createAsciiTextures() {
+        const charSet = new Set(" " + Object.values(WORDS).join("") + EDGE_DIRECTIONS.join(""));
+        const chars = Array.from(charSet).sort();
+        const cols = 8;
+        const rows = Math.ceil(chars.length / cols);
+        const tileW = 32, tileH = 48;
+
+        const canvas = document.createElement("canvas");
+        canvas.width = cols * tileW;
+        canvas.height = rows * tileH;
+        const ctx = canvas.getContext("2d");
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `700 34px "JetBrains Mono", Consolas, "Courier New", monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        for (let i = 0; i < chars.length; i++) {
+            const cx = (i % cols) * tileW + tileW * 0.5;
+            const cy = Math.floor(i / cols) * tileH + tileH * 0.53;
+            ctx.fillText(chars[i], cx, cy);
+        }
+
+        const atlasTex = new THREE.CanvasTexture(canvas);
+        atlasTex.minFilter = THREE.LinearFilter;
+        atlasTex.magFilter = THREE.LinearFilter;
+        atlasTex.flipY = false;
+        atlasTex.needsUpdate = true;
+
+        // Текстура слов 16x16: строка = material kind (0..12), строка 14 = edge-глифы
+        const wordData = new Uint8Array(16 * 16 * 4);
+        const blankIdx = chars.indexOf(" ");
+        for (let k = 0; k < 16; k++) {
+            const word = WORDS[k];
+            for (let x = 0; x < 16; x++) {
+                const o = (k * 16 + x) * 4;
+                if (word) {
+                    const ch = word[x % word.length];
+                    wordData[o] = chars.indexOf(ch);
+                    wordData[o + 1] = word.length;
+                } else {
+                    wordData[o] = blankIdx;
+                    wordData[o + 1] = 1;
+                }
+                wordData[o + 2] = 0;
+                wordData[o + 3] = 255;
+            }
+        }
+        for (let x = 0; x < EDGE_DIRECTIONS.length; x++) {
+            const o = (14 * 16 + x) * 4;
+            wordData[o] = chars.indexOf(EDGE_DIRECTIONS[x]);
+            wordData[o + 1] = EDGE_DIRECTIONS.length;
+            wordData[o + 3] = 255;
+        }
+
+        const wordsTex = new THREE.DataTexture(wordData, 16, 16, THREE.RGBAFormat, THREE.UnsignedByteType);
+        wordsTex.minFilter = THREE.NearestFilter;
+        wordsTex.magFilter = THREE.NearestFilter;
+        wordsTex.flipY = false;
+        wordsTex.needsUpdate = true;
+
+        return { atlasTex, wordsTex, atlasCols: cols, atlasRows: rows, blankIdx };
+    }
+
+    // =========================================================================
+    // 6. ОБЩИЕ GLSL-ФУНКЦИИ (СПИРАЛЬНОЕ ПОСТРОЕНИЕ, ШУМ, ТОНМАППИНГ)
+    // =========================================================================
+    const GLSL_COMMON = `
+        uniform float uTime;
+        uniform float uProgress;
+        uniform float uIdPass;
+        uniform float uFx;
+
+        const float SPIRAL_Y_TOP = 248.0;
+        const float SPIRAL_Y_BOT = -225.0;
+        const float SPIRAL_TURNS = 5.5;
+        const float PI2 = 6.28318530718;
+
+        float bumps3(vec3 p) {
+            float pyY = 408.0 - p.y;
+            return 0.5 * (sin(0.31 * p.x + 1.7 * sin(0.23 * pyY)) + sin(0.37 * p.z + 0.29 * pyY));
+        }
+
+        void chillFactors(vec3 p, out float cold, out float flash) {
+            float far = clamp(length(p - vec3(0.0, 63.0, 0.0)) / 185.0 + 0.10 * bumps3(p), 0.0, 1.0);
+            float melt = 1.1 - 0.9 * far;
+            flash = 1.0 - smoothstep(0.06, 0.50, melt);
+            cold = 1.0 - smoothstep(-0.05, 0.28, melt);
+        }
+
+        // Вычисляет момент проявления точки в 3D-спирали сверху вниз [0..1]
+        float spiralRevealTime(vec3 p, bool isGround) {
+            float ang = fract(atan(p.x, p.z) / PI2);
+            if (isGround) {
+                float rad = clamp(length(p.xz) / 220.0, 0.0, 1.35);
+                return clamp(0.71 + 0.19 * rad + 0.04 * ang, 0.0, 0.98);
+            }
+            float v = clamp((SPIRAL_Y_TOP - p.y) / (SPIRAL_Y_TOP - SPIRAL_Y_BOT), 0.0, 1.0);
+            float turnVal = v * SPIRAL_TURNS;
+            float rev = floor(turnVal - ang + 0.5);
+            float uS = clamp((rev + ang) / SPIRAL_TURNS, 0.0, 1.0);
+            return clamp(uS * 0.88 + 0.02 + 0.014 * bumps3(p * 0.35), 0.005, 0.96);
+        }
+
+        vec3 spiralEdgeGlow(float age, bool isIcy) {
+            if (age < 0.0 || age > 0.085 || uProgress >= 0.999) return vec3(0.0);
+            float f = sin((age / 0.085) * 3.14159265);
+            float sharp = exp(-age * 46.0);
+            vec3 tint = isIcy ? vec3(0.65, 0.90, 1.0) : vec3(1.0, 0.72, 0.35);
+            return tint * (0.9 * f + 1.45 * sharp) * uFx;
+        }
+    `;
+
+    // =========================================================================
+    // 7. ИНИЦИАЛИЗАЦИЯ THREE.JS, ШЕЙДЕРОВ, 3D-СПИРАЛИ И POST-PROCESSING
+    // =========================================================================
+    const viewport = document.getElementById("viewport");
+    const webglCanvas = document.getElementById("webgl-canvas");
+    const loadingOverlay = document.getElementById("loading-overlay");
+    const loadingStage = document.getElementById("loading-stage");
+    const orbitHint = document.getElementById("orbit-hint");
+    const angleBadge = document.getElementById("angle-badge");
+    const hudStats = document.getElementById("hud-stats");
+    const hudLetters = document.getElementById("hud-letters");
+    const loupe = document.getElementById("loupe");
+    const loupeCanvas = document.getElementById("loupe-canvas");
+    const loupeCtx = loupeCanvas.getContext("2d");
+    const toast = document.getElementById("toast");
+
+    const btnPlay = document.getElementById("btn-play");
+    const iconPause = document.getElementById("icon-pause");
+    const iconPlay = document.getElementById("icon-play");
+    const btnReplay = document.getElementById("btn-replay");
+    const btnAutorotate = document.getElementById("btn-autorotate");
+    const btnFx = document.getElementById("btn-fx");
+    const btnLoupe = document.getElementById("btn-loupe");
+    const btnResetView = document.getElementById("btn-reset-view");
+    const btnSave = document.getElementById("btn-save");
+    const timelineSlider = document.getElementById("timeline-slider");
+    const timelinePct = document.getElementById("timeline-pct");
+
+    function showToast(msg) {
+        toast.textContent = msg;
+        toast.style.opacity = "1";
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => { toast.style.opacity = "0"; }, 2200);
+    }
+
+    function initApp() {
+        const renderer = new THREE.WebGLRenderer({
+            canvas: webglCanvas,
+            antialias: false,
+            alpha: false,
+            preserveDrawingBuffer: true,
+            powerPreference: "high-performance",
+        });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setClearColor(0x000000, 1);
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(37, window.innerWidth / window.innerHeight, 20, 4500);
+
+        const shared = {
+            uTime: { value: 0 },
+            uProgress: { value: 0 },
+            uIdPass: { value: 0 },
+            uFx: { value: 1 },
+        };
+
+        // 1. Построение всей 3D-геометрии
+        const geo = generateBouquetGeometry();
+
+        // 2. Шейдер основной геометрии букета (листья, стебли, апельсины, шишки, подарок, бумага, бант)
+        const solidMat = new THREE.ShaderMaterial({
+            side: THREE.DoubleSide,
+            uniforms: {
+                uTime: shared.uTime,
+                uProgress: shared.uProgress,
+                uIdPass: shared.uIdPass,
+                uFx: shared.uFx,
+            },
+            vertexShader: `
+                attribute float aGloss;
+                attribute float aKind;
+                attribute float aAlong;
+                uniform float uTime;
+                uniform float uFx;
+                varying vec3 vWorldPos;
+                varying vec3 vNormal;
+                varying vec3 vColor;
+                varying float vGloss;
+                varying float vKind;
+
+                void main() {
+                    vec3 p = position;
+                    // Живое мягкое покачивание букета и кончиков ленты
+                    float rise = max(0.0, (p.y - (-120.0)) / 330.0);
+                    p.x += 3.0 * pow(rise, 1.5) * sin(3.556 - 1.8 * rise + uTime * 0.85 * uFx);
+                    if (aAlong > 0.001) {
+                        float tShift = 7.0 * pow(aAlong, 1.3) * sin(1.142 - 3.0 * aAlong + uTime * 1.25 * uFx);
+                        p.x += tShift;
+                        p.z += tShift * 0.3;
+                    }
+                    vec4 wp = modelMatrix * vec4(p, 1.0);
+                    vWorldPos = wp.xyz;
+                    vNormal = normalize(mat3(modelMatrix) * normal);
+                    vColor = color;
+                    vGloss = aGloss;
+                    vKind = aKind;
+                    gl_Position = projectionMatrix * viewMatrix * wp;
+                }
+            `,
+            fragmentShader: `
+                ${GLSL_COMMON}
+                varying vec3 vWorldPos;
+                varying vec3 vNormal;
+                varying vec3 vColor;
+                varying float vGloss;
+                varying float vKind;
+
+                void main() {
+                    float tRev = spiralRevealTime(vWorldPos, false);
+                    if (uProgress < 0.999 && tRev > uProgress) discard;
+
+                    vec3 N = normalize(vNormal);
+                    if (!gl_FrontFacing) N = -N;
+                    vec3 V = normalize(cameraPosition - vWorldPos);
+
+                    float rough = bumps3(vWorldPos * 1.3);
+                    float snowBase = (vKind >= 4.5 && vKind <= 9.5 && abs(vKind - 8.0) > 0.5) ? 0.12 : 0.92;
+                    float snow = snowBase * smoothstep(0.44, 0.66, 0.40 * rough + N.y);
+
+                    if (uIdPass > 0.5) {
+                        float outK = snow > 0.5 ? 10.0 : vKind;
+                        gl_FragColor = vec4(outK / 255.0, 0.0, 0.0, 1.0);
+                        return;
+                    }
+
+                    float cold, flash;
+                    chillFactors(vWorldPos, cold, flash);
+
+                    vec3 col = vColor;
+                    float luma = dot(col, vec3(0.30, 0.59, 0.11));
+                    vec3 frostCol = vec3(196.0, 222.0, 250.0) / 255.0;
+                    vec3 snowCol = vec3(222.0, 236.0, 255.0) / 255.0;
+                    vec3 warmWhite = vec3(240.0, 246.0, 255.0) / 255.0;
+                    vec3 rimCol = vec3(150.0, 196.0, 255.0) / 255.0;
+
+                    col = mix(col, frostCol * (0.46 + 1.5 * luma), cold);
+                    col = mix(col, snowCol, snow);
+                    float gls = vGloss * (1.0 - snow) * (1.0 - 0.5 * cold);
+
+                    // Ключевой свет + мягкий заполняющий свет для кругового 360° обзора
+                    vec3 L = normalize(vec3(0.18, 0.68, 0.58));
+                    vec3 Lfill = normalize(vec3(-0.55, 0.35, -0.65));
+                    vec3 Lback = normalize(vec3(0.70, 0.42, -0.35));
+
+                    float diffKey = clamp(0.22 + 0.78 * dot(N, L), 0.0, 1.0);
+                    float diffFill = 0.28 * max(0.0, dot(N, Lfill));
+                    float lit = 0.28 + 0.84 * diffKey + diffFill;
+
+                    vec3 H = normalize(L + V);
+                    float shine = gls * 0.52 * pow(max(0.0, dot(N, H)), 24.0);
+                    float rim = 0.55 * max(0.0, dot(N, Lback)) * clamp(1.15 - max(0.0, dot(N, V)), 0.0, 1.0);
+                    float fresnelRim = 0.24 * pow(1.0 - max(0.0, dot(N, V)), 2.5);
+
+                    vec3 finalCol = col * lit
+                        + shine * warmWhite
+                        + (rim + fresnelRim) * (0.35 + max(col.r, max(col.g, col.b))) * rimCol
+                        + 1.1 * 0.30 * flash * warmWhite * (0.3 + col);
+
+                    finalCol += spiralEdgeGlow(uProgress - tRev, snow > 0.5);
+                    gl_FragColor = vec4(finalCol, 1.0);
+                }
+            `,
+            vertexColors: true,
+        });
+        const solidMesh = new THREE.Mesh(geo.solidGeo, solidMat);
+        scene.add(solidMesh);
+
+        // 3. Шейдер ягод кокины и снежных шапок
+        const berryMat = new THREE.ShaderMaterial({
+            uniforms: {
+                uTime: shared.uTime,
+                uProgress: shared.uProgress,
+                uIdPass: shared.uIdPass,
+                uFx: shared.uFx,
+            },
+            vertexShader: `
+                attribute vec3 aCenter;
+                attribute vec3 aOut;
+                attribute vec4 aProps;
+                uniform float uTime;
+                uniform float uFx;
+                varying vec3 vWorldPos;
+                varying vec3 vCenter;
+                varying vec3 vNormal;
+                varying vec3 vOut;
+                varying vec4 vProps;
+
+                void main() {
+                    vec3 p = position;
+                    float rise = max(0.0, (aCenter.y - (-120.0)) / 330.0);
+                    float sway = 3.0 * pow(rise, 1.5) * sin(3.556 - 1.8 * rise + uTime * 0.85 * uFx);
+                    p.x += sway;
+                    vec4 wp = modelMatrix * vec4(p, 1.0);
+                    vWorldPos = wp.xyz;
+                    vCenter = aCenter + vec3(sway, 0.0, 0.0);
+                    vNormal = normalize(mat3(modelMatrix) * normal);
+                    vOut = normalize(aOut);
+                    vProps = aProps;
+                    gl_Position = projectionMatrix * viewMatrix * wp;
+                }
+            `,
+            fragmentShader: `
+                ${GLSL_COMMON}
+                varying vec3 vWorldPos;
+                varying vec3 vCenter;
+                varying vec3 vNormal;
+                varying vec3 vOut;
+                varying vec4 vProps;
+
+                void main() {
+                    float tRev = spiralRevealTime(vCenter, false);
+                    if (uProgress < 0.999 && tRev > uProgress) discard;
+
+                    bool isSnow = vProps.w > 0.5;
+                    if (uIdPass > 0.5) {
+                        gl_FragColor = vec4((isSnow ? 10.0 : 2.0) / 255.0, 0.0, 0.0, 1.0);
+                        return;
+                    }
+
+                    vec3 N = normalize(vNormal);
+                    vec3 V = normalize(cameraPosition - vWorldPos);
+                    vec3 L = normalize(vec3(0.14, 0.68, 0.58));
+                    vec3 Lfill = normalize(vec3(-0.5, 0.3, -0.65));
+                    vec3 Lback = normalize(vec3(0.70, 0.42, -0.35));
+
+                    float cold, flash;
+                    chillFactors(vCenter, cold, flash);
+                    float shade = vProps.x, glint = vProps.y, warm = vProps.z;
+                    float glow = 0.16 * glint * (1.0 - cold) + 1.1 * flash;
+
+                    float toward = dot(N, L);
+                    float lit = clamp(0.22 + 0.78 * toward + 0.24 * max(0.0, dot(N, Lfill)), 0.0, 1.0) * shade;
+                    float ndv = clamp(dot(N, V), 0.0, 1.0);
+
+                    vec3 snowShade = vec3(84.0, 122.0, 190.0) / 255.0;
+                    vec3 snowCol = vec3(222.0, 236.0, 255.0) / 255.0;
+                    vec3 emberCol = vec3(255.0, 72.0, 52.0) / 255.0;
+
+                    vec3 col;
+                    if (isSnow) {
+                        float soft = clamp(lit + 0.10 * bumps3(N * 5.0 + vCenter), 0.0, 1.0);
+                        col = mix(snowShade, snowCol, smoothstep(0.12, 0.72, soft)) * (0.62 + 0.40 * soft) + 0.22 * glow * emberCol;
+                    } else {
+                        vec3 bDark = vec3(48.0, 0.0, 8.0) / 255.0;
+                        vec3 bBody = vec3(226.0, 6.0, 20.0) / 255.0;
+                        vec3 bWarm = vec3(255.0, 48.0, 34.0) / 255.0;
+                        vec3 bTip = vec3(40.0, 6.0, 8.0) / 255.0;
+                        vec3 bShine = vec3(255.0, 226.0, 226.0) / 255.0;
+                        vec3 rimCol = vec3(150.0, 196.0, 255.0) / 255.0;
+                        vec3 frostCol = vec3(196.0, 222.0, 250.0) / 255.0;
+                        vec3 iceDeep = vec3(52.0, 108.0, 176.0) / 255.0;
+                        vec3 iceEdge = vec3(226.0, 244.0, 255.0) / 255.0;
+
+                        vec3 body = mix(bDark, bBody, smoothstep(0.04, 0.80, lit));
+                        body = mix(body, bWarm, clamp(0.55 * smoothstep(0.70, 1.0, lit) + 0.14 * warm, 0.0, 1.0));
+                        float bounce = pow(max(0.0, dot(N, normalize(vec3(0.5, -0.8, 0.25)))), 2.0);
+                        body += 0.20 * bounce * bWarm;
+                        body = mix(body, bTip, 0.85 * smoothstep(0.955, 0.985, dot(N, normalize(vOut))));
+
+                        vec3 H = normalize(L + V);
+                        float shine = 0.82 * smoothstep(0.925, 0.992, dot(N, H)) * shade;
+                        float rim = 0.60 * max(0.0, dot(N, Lback)) * clamp(1.1 - ndv, 0.0, 1.0);
+                        body *= (0.32 + 0.68 * pow(ndv, 0.8));
+
+                        col = body + shine * bShine + 0.45 * rim * rimCol;
+                        col = col * (1.0 + 0.9 * glow) + (0.36 * glow * pow(ndv, 3.0) * (0.3 + lit)) * emberCol;
+
+                        float speck = smoothstep(0.35, 0.80, bumps3(N * 9.0 + 5.0 * vCenter) + 0.9 * N.y);
+                        col = mix(col, frostCol * (0.35 + 0.65 * lit), 0.55 * speck);
+
+                        vec3 ice = mix(iceDeep, iceEdge, smoothstep(0.0, 0.62, lit)) * (0.40 + 0.60 * ndv);
+                        col = mix(col, ice + shine + 0.6 * rim * rimCol, cold);
+                    }
+
+                    col += spiralEdgeGlow(uProgress - tRev, isSnow);
+                    gl_FragColor = vec4(col, 1.0);
+                }
+            `,
+        });
+        const berryMesh = new THREE.Mesh(geo.berryGeo, berryMat);
+        scene.add(berryMesh);
+
+        // 4. Шейдер снежного основания (360° сугробы + тёплое отражение + искры снега)
+        const groundMat = new THREE.ShaderMaterial({
+            uniforms: {
+                uTime: shared.uTime,
+                uProgress: shared.uProgress,
+                uIdPass: shared.uIdPass,
+                uFx: shared.uFx,
+            },
+            vertexShader: `
+                varying vec3 vWorldPos;
+                varying vec3 vNormal;
+                void main() {
+                    vec4 wp = modelMatrix * vec4(position, 1.0);
+                    vWorldPos = wp.xyz;
+                    vNormal = normalize(mat3(modelMatrix) * normal);
+                    gl_Position = projectionMatrix * viewMatrix * wp;
+                }
+            `,
+            fragmentShader: `
+                ${GLSL_COMMON}
+                varying vec3 vWorldPos;
+                varying vec3 vNormal;
+
+                void main() {
+                    float tRev = spiralRevealTime(vWorldPos, true);
+                    if (uProgress < 0.999 && tRev > uProgress) discard;
+
+                    float far = length(vWorldPos.xz);
+                    float pool = exp(-pow(far / 260.0, 2.0)) * smoothstep(385.0, 210.0, far);
+                    if (pool < 0.015) discard;
+
+                    if (uIdPass > 0.5) {
+                        gl_FragColor = vec4(1.0 / 255.0, 0.0, 0.0, 1.0);
+                        return;
+                    }
+
+                    vec3 N = normalize(vNormal);
+                    vec3 L = normalize(vec3(0.14, 0.68, 0.58));
+                    float ripple = 0.08 * sin(0.22 * vWorldPos.x + 1.5 * sin(0.09 * vWorldPos.z)) * sin(0.13 * vWorldPos.z + 0.05 * vWorldPos.x);
+                    float lit = clamp((dot(N, L) - 0.24 + ripple) * 1.55, 0.0, 1.0);
+
+                    float sh = clamp(
+                        1.0 - 0.55 * exp(-pow((vWorldPos.x + 15.0) / 105.0, 2.0) - pow((vWorldPos.z + 20.0) / 85.0, 2.0))
+                            - 0.30 * exp(-pow(far / 48.0, 2.0)),
+                        0.12, 1.0
+                    );
+
+                    vec3 snowShade = vec3(84.0, 122.0, 190.0) / 255.0;
+                    vec3 snowCol = vec3(222.0, 236.0, 255.0) / 255.0;
+                    vec3 emberCol = vec3(255.0, 72.0, 52.0) / 255.0;
+
+                    vec3 col = mix(snowShade, snowCol, lit) * (0.98 * pool * sh * (0.45 + 0.75 * lit));
+                    col += 0.24 * exp(-pow(far / 150.0, 2.0)) * (0.4 + lit) * emberCol;
+
+                    // Искринки снега
+                    vec2 g = floor(vWorldPos.xz / vec2(1.8, 2.6));
+                    float grain = fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453);
+                    if (grain > 0.985) col *= (1.0 + 1.6 * pool);
+
+                    col += spiralEdgeGlow(uProgress - tRev, true);
+                    gl_FragColor = vec4(col, 1.0);
+                }
+            `,
+        });
+        const groundMesh = new THREE.Mesh(geo.groundGeo, groundMat);
+        scene.add(groundMesh);
+
+        // 5. Шейдер 36 полупрозрачных ледяных кристаллов
+        const iceMat = new THREE.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+            vertexColors: true,
+            uniforms: {
+                uTime: shared.uTime,
+                uProgress: shared.uProgress,
+                uIdPass: shared.uIdPass,
+                uFx: shared.uFx,
+            },
+            vertexShader: `
+                attribute vec4 aIceProps;
+                varying vec3 vWorldPos;
+                varying vec3 vNormal;
+                varying vec3 vColor;
+                varying vec4 vIce;
+                void main() {
+                    vec4 wp = modelMatrix * vec4(position, 1.0);
+                    vWorldPos = wp.xyz;
+                    vNormal = normalize(mat3(modelMatrix) * normal);
+                    vColor = color;
+                    vIce = aIceProps;
+                    gl_Position = projectionMatrix * viewMatrix * wp;
+                }
+            `,
+            fragmentShader: `
+                ${GLSL_COMMON}
+                varying vec3 vWorldPos;
+                varying vec3 vNormal;
+                varying vec3 vColor;
+                varying vec4 vIce;
+
+                void main() {
+                    float tRev = spiralRevealTime(vWorldPos, false);
+                    if (uProgress < 0.999 && tRev > uProgress) discard;
+
+                    float u = vIce.x, v = vIce.y, along = vIce.z;
+                    bool isTri = vIce.w > 0.5;
+                    float edgeDist = isTri ? min(v, min(u + v * 0.5, 1.0 - u + v * 0.5) * 0.65) : min(min(u, 1.0 - u), min(v, 1.0 - v));
+                    float edge = exp(-pow(edgeDist / 0.085, 2.0));
+                    float root = smoothstep(0.42, 0.05, along);
+                    float mist = pow(clamp(0.5 + 0.5 * bumps3(vWorldPos * 0.35), 0.0, 1.0), 2.0);
+                    float alpha = clamp(0.32 * (0.6 + 0.9 * mist) + 0.58 * edge + 0.45 * root, 0.0, 0.92);
+
+                    if (uIdPass > 0.5) {
+                        if (alpha < 0.28) discard;
+                        gl_FragColor = vec4(11.0 / 255.0, 0.0, 0.0, 1.0);
+                        return;
+                    }
+
+                    vec3 N = normalize(vNormal);
+                    if (!gl_FrontFacing) N = -N;
+                    vec3 V = normalize(cameraPosition - vWorldPos);
+                    vec3 L = normalize(vec3(0.14, 0.68, 0.58));
+                    vec3 H = normalize(L + V);
+                    vec3 Lback = normalize(vec3(0.70, 0.42, -0.35));
+
+                    float facing = abs(dot(N, L));
+                    float fresnel = pow(1.0 - abs(dot(N, V)), 2.2);
+                    float shine = 1.15 * pow(abs(dot(N, H)), 18.0) + 0.45 * pow(max(0.0, dot(N, Lback)), 2.0) + 0.55 * fresnel;
+
+                    vec3 iceEdge = vec3(226.0, 244.0, 255.0) / 255.0;
+                    vec3 col = mix(vColor, iceEdge, clamp(edge + 0.72 * root + 0.35 * fresnel, 0.0, 1.0));
+                    vec3 paint = col * (0.45 + 0.85 * facing) + shine * iceEdge;
+                    paint += spiralEdgeGlow(uProgress - tRev, true);
+                    gl_FragColor = vec4(paint, alpha);
+                }
+            `,
+        });
+        const iceMesh = new THREE.Mesh(geo.iceGeo, iceMat);
+        iceMesh.renderOrder = 2;
+        scene.add(iceMesh);
+
+        // 6. 96 лампочек гирлянды (бегущая световая волна по спирали)
+        const bulbMat = new THREE.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            uniforms: {
+                uTime: shared.uTime,
+                uProgress: shared.uProgress,
+                uIdPass: shared.uIdPass,
+                uFx: shared.uFx,
+                uDpr: { value: Math.min(window.devicePixelRatio || 1, 2) },
+            },
+            vertexShader: `
+                attribute float aShare;
+                uniform float uTime;
+                uniform float uFx;
+                uniform float uDpr;
+                varying float vWave;
+                varying vec3 vWorldPos;
+                void main() {
+                    vec3 p = position;
+                    float rise = max(0.0, (p.y - (-120.0)) / 330.0);
+                    p.x += 3.0 * pow(rise, 1.5) * sin(3.556 - 1.8 * rise + uTime * 0.85 * uFx);
+                    vec4 wp = modelMatrix * vec4(p, 1.0);
+                    vWorldPos = wp.xyz;
+                    vec4 mv = viewMatrix * wp;
+                    float phase = 0.6364 + uTime * 0.28 * uFx;
+                    vWave = pow(0.5 + 0.5 * cos(6.2831853 * (phase - 2.0 * aShare)), 5.0);
+                    gl_PointSize = (18.0 + 34.0 * vWave) * uDpr * (950.0 / max(100.0, -mv.z));
+                    gl_Position = projectionMatrix * mv;
+                }
+            `,
+            fragmentShader: `
+                ${GLSL_COMMON}
+                varying float vWave;
+                varying vec3 vWorldPos;
+                void main() {
+                    float tRev = spiralRevealTime(vWorldPos, false);
+                    if (uProgress < 0.999 && tRev > uProgress) discard;
+                    vec2 uv = gl_PointCoord * 2.0 - 1.0;
+                    float r2 = dot(uv, uv);
+                    if (r2 > 1.0) discard;
+                    float halo = 0.35 * exp(-r2 * 5.0);
+                    float core = 1.6 * exp(-r2 * 26.0);
+                    float star = vWave * 0.85 * (exp(-uv.y * uv.y * 85.0 - uv.x * uv.x * 2.5) + exp(-uv.x * uv.x * 85.0 - uv.y * uv.y * 2.5));
+                    float inten = (0.35 + 0.95 * vWave) * (halo + core + star) * (0.25 + 0.75 * uFx);
+                    if (uIdPass > 0.5) {
+                        if (inten < 0.42) discard;
+                        gl_FragColor = vec4(12.0 / 255.0, 0.0, 0.0, 1.0);
+                        return;
+                    }
+                    vec3 c = mix(vec3(1.0, 0.65, 0.25), vec3(1.0, 0.93, 0.78), clamp(core * 0.6, 0.0, 1.0));
+                    gl_FragColor = vec4(c * inten, 1.0);
+                }
+            `,
+        });
+        const bulbsPoints = new THREE.Points(geo.bulbGeo, bulbMat);
+        bulbsPoints.renderOrder = 3;
+        scene.add(bulbsPoints);
+
+        // 7. Мерцающие 3D-звёздочки
+        const sparkMat = new THREE.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            uniforms: {
+                uTime: shared.uTime,
+                uProgress: shared.uProgress,
+                uIdPass: shared.uIdPass,
+                uFx: shared.uFx,
+                uDpr: bulbMat.uniforms.uDpr,
+            },
+            vertexShader: `
+                attribute vec2 aSpark;
+                uniform float uTime;
+                uniform float uFx;
+                uniform float uDpr;
+                varying float vGlow;
+                varying vec3 vWorldPos;
+                void main() {
+                    vec4 wp = modelMatrix * vec4(position, 1.0);
+                    vWorldPos = wp.xyz;
+                    vec4 mv = viewMatrix * wp;
+                    vGlow = pow(0.5 + 0.5 * cos(aSpark.x + uTime * 1.85 * uFx), 7.0);
+                    gl_PointSize = aSpark.y * (0.45 + 0.65 * vGlow) * uDpr * (950.0 / max(100.0, -mv.z));
+                    gl_Position = projectionMatrix * mv;
+                }
+            `,
+            fragmentShader: `
+                ${GLSL_COMMON}
+                varying float vGlow;
+                varying vec3 vWorldPos;
+                void main() {
+                    if (vGlow < 0.04 || uFx < 0.5) discard;
+                    float tRev = spiralRevealTime(vWorldPos, false);
+                    if (uProgress < 0.999 && tRev > uProgress) discard;
+                    vec2 uv = abs(gl_PointCoord * 2.0 - 1.0);
+                    float star = exp(-uv.y * uv.y * 95.0 - uv.x * uv.x * 2.2) + exp(-uv.x * uv.x * 95.0 - uv.y * uv.y * 2.2) + 0.8 * exp(-dot(uv, uv) * 18.0);
+                    float inten = star * vGlow * 1.45;
+                    if (inten < 0.05) discard;
+                    if (uIdPass > 0.5) {
+                        if (inten < 0.35) discard;
+                        gl_FragColor = vec4(12.0 / 255.0, 0.0, 0.0, 1.0);
+                        return;
+                    }
+                    gl_FragColor = vec4(vec3(0.94, 0.97, 1.0) * inten, 1.0);
+                }
+            `,
+        });
+        const sparkPoints = new THREE.Points(geo.sparkGeo, sparkMat);
+        sparkPoints.renderOrder = 4;
+        scene.add(sparkPoints);
+
+        // 8. 3D-падающий снег и шестилучевые снежинки с реальным 3D-параллаксом
+        const snowMat = new THREE.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            uniforms: {
+                uTime: shared.uTime,
+                uProgress: shared.uProgress,
+                uIdPass: shared.uIdPass,
+                uFx: shared.uFx,
+                uDpr: bulbMat.uniforms.uDpr,
+            },
+            vertexShader: `
+                attribute vec4 aSnow;
+                uniform float uTime;
+                uniform float uFx;
+                uniform float uDpr;
+                varying float vIsCrystal;
+                varying float vSpin;
+                void main() {
+                    vec3 p = position;
+                    float span = 550.0;
+                    p.y = mod(p.y - uTime * aSnow.z * uFx + 240.0, span) - 240.0;
+                    p.x += sin(uTime * 0.75 + aSnow.x) * 18.0 * uFx;
+                    p.z += cos(uTime * 0.60 + aSnow.x * 1.3) * 14.0 * uFx;
+                    vec4 mv = viewMatrix * modelMatrix * vec4(p, 1.0);
+                    vIsCrystal = aSnow.w;
+                    vSpin = aSnow.x + uTime * 0.45 * uFx;
+                    gl_PointSize = aSnow.y * uDpr * (950.0 / max(100.0, -mv.z));
+                    gl_Position = projectionMatrix * mv;
+                }
+            `,
+            fragmentShader: `
+                ${GLSL_COMMON}
+                varying float vIsCrystal;
+                varying float vSpin;
+                void main() {
+                    if (uFx < 0.5) discard;
+                    float vis = smoothstep(0.03, 0.25, uProgress);
+                    if (vis < 0.01) discard;
+                    vec2 uv = gl_PointCoord * 2.0 - 1.0;
+                    float r = length(uv);
+                    if (r > 1.0) discard;
+                    float inten = 0.0;
+                    if (vIsCrystal > 0.5) {
+                        float a = atan(uv.y, uv.x) + vSpin;
+                        float part = abs(fract(a / (PI2 / 6.0)) - 0.5) * (PI2 / 6.0);
+                        float along = r * cos(PI2 / 12.0 - part);
+                        float across = r * sin(PI2 / 12.0 - part);
+                        float twig = abs(across - 0.9 * (along - 0.46)) * 0.75;
+                        float shape = exp(-pow(across / 0.075, 2.0)) * step(along, 0.96)
+                                    + 0.8 * exp(-pow(twig / 0.075, 2.0)) * step(across, 0.25) * step(0.42, along);
+                        inten = clamp(shape, 0.0, 1.0) * smoothstep(1.0, 0.78, r) * 0.95 * vis;
+                    } else {
+                        inten = exp(-r * r * 4.5) * 0.85 * vis;
+                    }
+                    if (inten < 0.05) discard;
+                    if (uIdPass > 0.5) {
+                        if (inten < 0.28) discard;
+                        gl_FragColor = vec4(12.0 / 255.0, 0.0, 0.0, 1.0);
+                        return;
+                    }
+                    gl_FragColor = vec4(vec3(0.86, 0.93, 1.0) * inten, 1.0);
+                }
+            `,
+        });
+        const snowPoints = new THREE.Points(geo.snowGeo, snowMat);
+        snowPoints.renderOrder = 4;
+        scene.add(snowPoints);
+
+        // 9. 3D-лента спирального построения + яркая комета + 3D-искры
+        const TRAIL_SEGS = 64;
+        const trailPos = new Float32Array((TRAIL_SEGS + 1) * 2 * 3);
+        const trailUv = new Float32Array((TRAIL_SEGS + 1) * 2 * 2);
+        const trailIdx = [];
+        for (let i = 0; i <= TRAIL_SEGS; i++) {
+            const f = i / TRAIL_SEGS;
+            trailUv[i * 4] = f; trailUv[i * 4 + 1] = 0;
+            trailUv[i * 4 + 2] = f; trailUv[i * 4 + 3] = 1;
+            if (i < TRAIL_SEGS) {
+                const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+                trailIdx.push(a, b, c, b, d, c);
+            }
+        }
+        const trailGeo = new THREE.BufferGeometry();
+        trailGeo.setAttribute("position", new THREE.BufferAttribute(trailPos, 3));
+        trailGeo.setAttribute("uv", new THREE.BufferAttribute(trailUv, 2));
+        trailGeo.setIndex(trailIdx);
+
+        const trailMat = new THREE.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+            blending: THREE.AdditiveBlending,
+            uniforms: { uOpacity: { value: 1.0 }, uIdPass: shared.uIdPass },
+            vertexShader: `
+                varying vec2 vUv;
+                void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+            `,
+            fragmentShader: `
+                uniform float uOpacity;
+                uniform float uIdPass;
+                varying vec2 vUv;
+                void main() {
+                    float edge = 1.0 - abs(vUv.y * 2.0 - 1.0);
+                    float glow = pow(vUv.x, 1.9) * pow(edge, 1.8) * uOpacity;
+                    if (glow < 0.02) discard;
+                    if (uIdPass > 0.5) {
+                        if (glow < 0.25) discard;
+                        gl_FragColor = vec4(12.0 / 255.0, 0.0, 0.0, 1.0);
+                        return;
+                    }
+                    vec3 col = mix(vec3(1.0, 0.45, 0.25), vec3(1.0, 0.94, 0.78), pow(edge, 2.0) * vUv.x);
+                    gl_FragColor = vec4(col * glow * 1.9, 1.0);
+                }
+            `,
+        });
+        const trailMesh = new THREE.Mesh(trailGeo, trailMat);
+        trailMesh.frustumCulled = false;
+        trailMesh.renderOrder = 5;
+        scene.add(trailMesh);
+
+        // Комета на острие 3D-спирали + разлетающиеся 3D-искры
+        const MAX_COMET_SPARKS = 180;
+        const cSparkPos = new Float32Array((MAX_COMET_SPARKS + 1) * 3);
+        const cSparkLife = new Float32Array(MAX_COMET_SPARKS + 1); // 0 = мёртва, 1..0 = жизнь, >2 = сама комета
+        const cSparkVel = new Float32Array(MAX_COMET_SPARKS * 3);
+        const cSparkGeo = new THREE.BufferGeometry();
+        cSparkGeo.setAttribute("position", new THREE.BufferAttribute(cSparkPos, 3));
+        cSparkGeo.setAttribute("aLife", new THREE.BufferAttribute(cSparkLife, 1));
+        const cSparkMat = new THREE.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            uniforms: { uIdPass: shared.uIdPass, uDpr: bulbMat.uniforms.uDpr },
+            vertexShader: `
+                attribute float aLife;
+                uniform float uDpr;
+                varying float vLife;
+                void main() {
+                    vLife = aLife;
+                    vec4 mv = viewMatrix * modelMatrix * vec4(position, 1.0);
+                    float sz = aLife > 1.5 ? 64.0 * (aLife - 2.0) : (14.0 * sin(clamp(aLife, 0.0, 1.0) * 3.14159));
+                    gl_PointSize = max(0.0, sz) * uDpr * (950.0 / max(100.0, -mv.z));
+                    gl_Position = projectionMatrix * mv;
+                }
+            `,
+            fragmentShader: `
+                uniform float uIdPass;
+                varying float vLife;
+                void main() {
+                    if (vLife <= 0.01) discard;
+                    vec2 uv = gl_PointCoord * 2.0 - 1.0;
+                    float r2 = dot(uv, uv);
+                    if (r2 > 1.0) discard;
+                    float isHead = step(1.5, vLife);
+                    float inten;
+                    if (isHead > 0.5) {
+                        float a = clamp(vLife - 2.0, 0.0, 1.0);
+                        float star = exp(-uv.y * uv.y * 65.0 - uv.x * uv.x * 1.8) + exp(-uv.x * uv.x * 65.0 - uv.y * uv.y * 1.8);
+                        inten = a * (1.8 * exp(-r2 * 10.0) + 0.9 * star);
+                    } else {
+                        inten = sin(vLife * 3.14159) * (1.2 * exp(-r2 * 8.0));
+                    }
+                    if (inten < 0.03) discard;
+                    if (uIdPass > 0.5) {
+                        if (inten < 0.35) discard;
+                        gl_FragColor = vec4(12.0 / 255.0, 0.0, 0.0, 1.0);
+                        return;
+                    }
+                    vec3 col = mix(vec3(1.0, 0.55, 0.25), vec3(1.0, 0.96, 0.86), clamp(inten * 0.65, 0.0, 1.0));
+                    gl_FragColor = vec4(col * inten, 1.0);
+                }
+            `,
+        });
+        const cSparkPoints = new THREE.Points(cSparkGeo, cSparkMat);
+        cSparkPoints.frustumCulled = false;
+        cSparkPoints.renderOrder = 6;
+        scene.add(cSparkPoints);
+
+        // Вычисление 3D-точки на спирали вокруг силуэта букета
+        function spiralPoint3D(u) {
+            const y = 248.0 - (248.0 - (-225.0)) * u;
+            let rad;
+            if (u < 0.55) {
+                rad = 26.0 + 132.0 * Math.sin(Math.PI * (u / 0.62));
+            } else if (u < 0.72) {
+                const t = (u - 0.55) / 0.17;
+                rad = 115.0 * (1 - t) + 58.0 * t;
+            } else {
+                const t = (u - 0.72) / 0.28;
+                rad = 58.0 + 150.0 * Math.pow(t, 0.85);
+            }
+            const ang = u * 5.5 * TAU;
+            return [rad * Math.sin(ang), y, rad * Math.cos(ang)];
+        }
+
+        let sparkCursor = 0;
+        function updateSpiralTrail(progress, dt, isPlaying, fxOn) {
+            const uHead = clamp((progress - 0.02) / 0.88, 0, 1.02);
+            const active = fxOn && progress > 0.005 && progress < 0.995;
+            const fadeEnd = smoothstep(1.0, 0.91, progress);
+            trailMat.uniforms.uOpacity.value = active ? fadeEnd : 0.0;
+
+            if (active) {
+                const trailLen = 0.13;
+                for (let i = 0; i <= TRAIL_SEGS; i++) {
+                    const f = i / TRAIL_SEGS;
+                    const u = clamp(uHead - trailLen * (1 - f), 0, 1);
+                    const p = spiralPoint3D(u);
+                    const w = (1.5 + 8.5 * f);
+                    trailPos[i * 6]     = p[0];
+                    trailPos[i * 6 + 1] = p[1] + w;
+                    trailPos[i * 6 + 2] = p[2];
+                    trailPos[i * 6 + 3] = p[0];
+                    trailPos[i * 6 + 4] = p[1] - w;
+                    trailPos[i * 6 + 5] = p[2];
+                }
+                trailGeo.attributes.position.needsUpdate = true;
+
+                const head = spiralPoint3D(Math.min(uHead, 1.0));
+                cSparkPos[0] = head[0]; cSparkPos[1] = head[1]; cSparkPos[2] = head[2];
+                cSparkLife[0] = 2.0 + fadeEnd;
+
+                if (isPlaying && dt > 0 && uHead <= 1.0) {
+                    const spawn = Math.min(8, Math.ceil(dt * 180));
+                    for (let k = 0; k < spawn; k++) {
+                        const idx = 1 + (sparkCursor++ % MAX_COMET_SPARKS);
+                        cSparkPos[idx * 3]     = head[0] + (Math.random() - 0.5) * 14;
+                        cSparkPos[idx * 3 + 1] = head[1] + (Math.random() - 0.5) * 14;
+                        cSparkPos[idx * 3 + 2] = head[2] + (Math.random() - 0.5) * 14;
+                        const a = Math.random() * TAU;
+                        const spd = 25 + Math.random() * 65;
+                        cSparkVel[(idx - 1) * 3]     = Math.cos(a) * spd;
+                        cSparkVel[(idx - 1) * 3 + 1] = (Math.random() - 0.25) * spd;
+                        cSparkVel[(idx - 1) * 3 + 2] = Math.sin(a) * spd;
+                        cSparkLife[idx] = 1.0;
+                    }
+                }
+            } else {
+                cSparkLife[0] = 0.0;
+            }
+
+            // Обновляем живые 3D-искры
+            for (let idx = 1; idx <= MAX_COMET_SPARKS; idx++) {
+                if (cSparkLife[idx] > 0) {
+                    cSparkLife[idx] = Math.max(0, cSparkLife[idx] - dt * 1.45);
+                    const vi = (idx - 1) * 3;
+                    cSparkPos[idx * 3]     += cSparkVel[vi] * dt;
+                    cSparkPos[idx * 3 + 1] += cSparkVel[vi + 1] * dt;
+                    cSparkPos[idx * 3 + 2] += cSparkVel[vi + 2] * dt;
+                    cSparkVel[vi + 1] -= 38 * dt;
+                }
+            }
+            cSparkGeo.attributes.position.needsUpdate = true;
+            cSparkGeo.attributes.aLife.needsUpdate = true;
+        }
+
+        // =====================================================================
+        // 8. POST-PROCESSING: BLOOM + REAL-TIME WEBGL ASCII-ТИПОГРАФИКА
+        // =====================================================================
+        const asciiTex = createAsciiTextures();
+        const postScene = new THREE.Scene();
+        const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+        const quadGeo = new THREE.PlaneGeometry(2, 2);
+
+        const rtOpts = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat };
+        const rtKindOpts = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, format: THREE.RGBAFormat };
+        let rtColor = new THREE.WebGLRenderTarget(1, 1, rtOpts);
+        let rtKind = new THREE.WebGLRenderTarget(1, 1, rtKindOpts);
+        let rtBloomA = new THREE.WebGLRenderTarget(1, 1, rtOpts);
+        let rtBloomB = new THREE.WebGLRenderTarget(1, 1, rtOpts);
+
+        // Шейдер извлечения ярких зон для Bloom
+        const bloomExtractMat = new THREE.ShaderMaterial({
+            uniforms: { tColor: { value: null } },
+            vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+            fragmentShader: `
+                uniform sampler2D tColor;
+                varying vec2 vUv;
+                void main() {
+                    vec3 c = min(texture2D(tColor, vUv).rgb, vec3(1.15));
+                    float peak = max(c.r, max(c.g, c.b));
+                    float m = clamp((peak - 0.46) / 0.54, 0.0, 1.0);
+                    gl_FragColor = vec4(c * m, 1.0);
+                }
+            `,
+        });
+
+        // Разделимый 9-tap Gaussian Blur для Bloom
+        const bloomBlurMat = new THREE.ShaderMaterial({
+            uniforms: { tTex: { value: null }, uStep: { value: new THREE.Vector2(1, 0) } },
+            vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+            fragmentShader: `
+                uniform sampler2D tTex;
+                uniform vec2 uStep;
+                varying vec2 vUv;
+                void main() {
+                    vec3 sum = texture2D(tTex, vUv).rgb * 0.227027;
+                    sum += (texture2D(tTex, vUv + uStep * 1.3846).rgb + texture2D(tTex, vUv - uStep * 1.3846).rgb) * 0.316216;
+                    sum += (texture2D(tTex, vUv + uStep * 3.2307).rgb + texture2D(tTex, vUv - uStep * 3.2307).rgb) * 0.070270;
+                    gl_FragColor = vec4(sum, 1.0);
+                }
+            `,
+        });
+
+        // Финальный шейдер: ASCII-типографика / 3D-рендер / Карта материалов
+        const finalMat = new THREE.ShaderMaterial({
+            uniforms: {
+                tColor: { value: null },
+                tKind: { value: null },
+                tBloom: { value: null },
+                tAtlas: { value: asciiTex.atlasTex },
+                tWords: { value: asciiTex.wordsTex },
+                uRes: { value: new THREE.Vector2(1, 1) },
+                uCell: { value: new THREE.Vector2(6, 9) },
+                uAtlasGrid: { value: new THREE.Vector2(asciiTex.atlasCols, asciiTex.atlasRows) },
+                uBlankIdx: { value: asciiTex.blankIdx },
+                uMode: { value: 0 }, // 0=ASCII, 1=3D, 2=Materials
+                uFx: shared.uFx,
+            },
+            vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+            fragmentShader: `
+                uniform sampler2D tColor;
+                uniform sampler2D tKind;
+                uniform sampler2D tBloom;
+                uniform sampler2D tAtlas;
+                uniform sampler2D tWords;
+                uniform vec2 uRes;
+                uniform vec2 uCell;
+                uniform vec2 uAtlasGrid;
+                uniform float uBlankIdx;
+                uniform float uMode;
+                uniform float uFx;
+                varying vec2 vUv;
+
+                vec3 expose(vec3 c) {
+                    c *= 1.38;
+                    float peak = max(max(c.r, max(c.g, c.b)), 1e-6);
+                    float shown = peak > 0.75 ? 1.0 - 0.25 * exp(-(peak - 0.75) / 0.25) : peak;
+                    vec3 soft = vec3(
+                        c.r > 0.75 ? 1.0 - 0.25 * exp(-(c.r - 0.75) / 0.25) : c.r,
+                        c.g > 0.75 ? 1.0 - 0.25 * exp(-(c.g - 0.75) / 0.25) : c.g,
+                        c.b > 0.75 ? 1.0 - 0.25 * exp(-(c.b - 0.75) / 0.25) : c.b
+                    );
+                    return 0.5 * (c * (shown / peak) + soft);
+                }
+
+                vec3 materialPalette(float k) {
+                    if (k < 0.5) return vec3(0.02, 0.02, 0.04);
+                    if (k < 1.5) return vec3(0.39, 0.51, 0.72); // GROUND
+                    if (k < 2.5) return vec3(0.92, 0.12, 0.18); // BERRY
+                    if (k < 3.5) return vec3(0.12, 0.51, 0.30); // LEAF
+                    if (k < 4.5) return vec3(0.43, 0.49, 0.31); // STEM
+                    if (k < 5.5) return vec3(1.00, 0.61, 0.12); // ORANGE
+                    if (k < 6.5) return vec3(0.57, 0.38, 0.27); // CONE
+                    if (k < 7.5) return vec3(0.97, 0.77, 0.22); // GIFT
+                    if (k < 8.5) return vec3(0.73, 0.57, 0.43); // PAPER
+                    if (k < 9.5) return vec3(0.82, 0.08, 0.22); // RIBBON
+                    if (k < 10.5) return vec3(0.92, 0.96, 1.00); // SNOW
+                    if (k < 11.5) return vec3(0.35, 0.73, 0.98); // ICE
+                    return vec3(1.00, 0.92, 0.55);               // SPARK
+                }
+
+                float sampleAtlas(float glyphIdx, vec2 localUv) {
+                    float col = mod(glyphIdx, uAtlasGrid.x);
+                    float row = floor(glyphIdx / uAtlasGrid.x);
+                    // В WebGL vUv.y идёт снизу вверх, а в CanvasTexture (flipY=false) строка 0 сверху
+                    vec2 uv = vec2((col + localUv.x) / uAtlasGrid.x, (row + (1.0 - localUv.y)) / uAtlasGrid.y);
+                    return texture2D(tAtlas, uv).a;
+                }
+
+                void main() {
+                    vec3 bloom = max(texture2D(tBloom, vUv).rgb * vec3(0.92, 0.88, 1.0) * 0.82 - 0.002, 0.0) * uFx;
+
+                    // Режим 1: 3D-рендер
+                    if (uMode > 0.5 && uMode < 1.5) {
+                        vec3 c = texture2D(tColor, vUv).rgb;
+                        gl_FragColor = vec4(expose(c + bloom * 0.65), 1.0);
+                        return;
+                    }
+                    // Режим 2: Карта материалов
+                    if (uMode >= 1.5) {
+                        float k = floor(texture2D(tKind, vUv).r * 255.0 + 0.5);
+                        gl_FragColor = vec4(materialPalette(k), 1.0);
+                        return;
+                    }
+
+                    // Режим 0: Real-Time ASCII-типографика
+                    vec2 pix = vUv * uRes;
+                    vec2 cellCoord = floor(pix / uCell);
+                    vec2 localUv = fract(pix / uCell);
+                    vec2 cellOrigin = cellCoord * uCell;
+
+                    // 2x3 суб-сэмплинг ячейки для контраста и выбора символов краёв
+                    vec3 sumC = vec3(0.0);
+                    float maxK = 0.0;
+                    float loL = 10.0, hiL = -1.0;
+                    float lL = 0.0, lR = 0.0, lT = 0.0, lB = 0.0;
+                    float lTL = 0.0, lTR = 0.0, lBL = 0.0, lBR = 0.0;
+                    vec3 brightC = vec3(0.0), darkC = vec3(0.0);
+                    float wBright = 0.0, wDark = 0.0;
+
+                    for (int sy = 0; sy < 3; sy++) {
+                        for (int sx = 0; sx < 2; sx++) {
+                            vec2 subUv = (cellOrigin + vec2((float(sx) + 0.5) * 0.5, (float(sy) + 0.5) / 3.0) * uCell) / uRes;
+                            vec3 sc = texture2D(tColor, subUv).rgb + 0.22 * texture2D(tBloom, subUv).rgb * uFx;
+                            float sk = floor(texture2D(tKind, subUv).r * 255.0 + 0.5);
+                            maxK = max(maxK, sk);
+                            sumC += sc;
+                            float lum = dot(sc, vec3(0.30, 0.59, 0.11));
+                            loL = min(loL, lum);
+                            hiL = max(hiL, lum);
+                            if (sx == 0) lL += lum; else lR += lum;
+                            if (sy == 2) lT += lum;
+                            if (sy == 0) lB += lum;
+                            if (sx == 0 && sy == 2) lTL = lum;
+                            if (sx == 1 && sy == 2) lTR = lum;
+                            if (sx == 0 && sy == 0) lBL = lum;
+                            if (sx == 1 && sy == 0) lBR = lum;
+                        }
+                    }
+
+                    vec3 meanC = sumC / 6.0;
+                    float meanMax = max(meanC.r, max(meanC.g, meanC.b));
+
+                    // Выбираем букву из слова материала: (col + 5*row) % wordLen
+                    float rowTop = floor((uRes.y - pix.y) / uCell.y);
+                    float glyphIdx = uBlankIdx;
+                    if (meanMax >= 0.030 && maxK > 0.5) {
+                        vec4 meta = texture2D(tWords, vec2(0.5 / 16.0, (maxK + 0.5) / 16.0));
+                        float wLen = max(1.0, floor(meta.g * 255.0 + 0.5));
+                        float posInWord = mod(cellCoord.x + 5.0 * rowTop, wLen);
+                        vec4 chTex = texture2D(tWords, vec2((posInWord + 0.5) / 16.0, (maxK + 0.5) / 16.0));
+                        glyphIdx = floor(chTex.r * 255.0 + 0.5);
+                    }
+
+                    vec3 front = expose(meanC * 1.06);
+                    vec3 back = front * 0.60;
+
+                    // Контрастные края — подбор штриховых символов и усиление контраста
+                    float contrast = hiL - loL;
+                    if (contrast > max(0.11, 0.34 * hiL) && meanMax >= 0.030) {
+                        float gx = (lR - lL) / 3.0;
+                        float gy = (lT - lB) / 2.0;
+                        float d1 = (lTR + lBL) - (lTL + lBR);
+                        if (maxK < 11.5) {
+                            float eIdx = 6.0; // '+'
+                            if (abs(d1) > abs(gx) * 1.15 && abs(d1) > abs(gy) * 1.15) {
+                                eIdx = d1 > 0.0 ? 2.0 : 3.0; // '/' or '\\'
+                            } else if (abs(gx) > abs(gy) * 1.25) {
+                                eIdx = 1.0; // '|'
+                            } else if (abs(gy) > abs(gx) * 1.25) {
+                                eIdx = gy > 0.0 ? 4.0 : 5.0; // '^' or '_'
+                            } else {
+                                eIdx = 0.0; // '-'
+                            }
+                            vec4 eTex = texture2D(tWords, vec2((eIdx + 0.5) / 16.0, (14.0 + 0.5) / 16.0));
+                            glyphIdx = floor(eTex.r * 255.0 + 0.5);
+                        }
+                        front = expose(meanC * 1.28);
+                        back = expose(meanC * 0.68) * 0.55;
+                    }
+
+                    float ink = sampleAtlas(glyphIdx, localUv);
+                    vec3 asciiCol = mix(back, front, ink);
+                    vec3 finalCol = max(bloom, asciiCol);
+                    gl_FragColor = vec4(finalCol, 1.0);
+                }
+            `,
+        });
+
+        const postQuad = new THREE.Mesh(quadGeo, finalMat);
+        postScene.add(postQuad);
+
+        // =====================================================================
+        // 9. ОРБИТАЛЬНАЯ 3D-КАМЕРА, СОСТОЯНИЕ И УПРАВЛЕНИЕ
+        // =====================================================================
+        const target = new THREE.Vector3(0, -10, 0);
+        const orbit = {
+            yaw: 0.0, pitch: 0.08, dist: 1080.0,
+            tYaw: 0.0, tPitch: 0.08, tDist: 1080.0,
+            autoRotate: true,
+        };
+
+        let isPlaying = true;
+        let progress = 0.0;
+        const BUILD_DURATION = 6.8;
+        let isScrubbing = false;
+        let loupeEnabled = false;
+        let lastPointer = null;
+        let densityMode = "fine"; // 'fine' | 'medium'
+        let hasInteracted = false;
+
+        function resize() {
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            renderer.setSize(w, h, false);
+            camera.aspect = w / h;
+            // На широких экранах слегка отодвигаем камеру по FOV, чтобы весь букет с сугробом помещался целиком
+            camera.fov = w < h ? 42 : 36;
+            camera.updateProjectionMatrix();
+
+            const pw = Math.max(1, Math.floor(w * dpr));
+            const ph = Math.max(1, Math.floor(h * dpr));
+            rtColor.setSize(pw, ph);
+            rtKind.setSize(pw, ph);
+            rtBloomA.setSize(Math.max(1, pw >> 2), Math.max(1, ph >> 2));
+            rtBloomB.setSize(Math.max(1, pw >> 2), Math.max(1, ph >> 2));
+
+            finalMat.uniforms.uRes.value.set(pw, ph);
+            bulbMat.uniforms.uDpr.value = dpr;
+            updateCellSize(dpr);
+        }
+
+        function updateCellSize(dpr = Math.min(window.devicePixelRatio || 1, 2)) {
+            const base = densityMode === "fine" ? 5.6 : 8.8;
+            const cw = Math.max(4, Math.round(base * dpr));
+            const ch = Math.max(6, Math.round(base * 1.48 * dpr));
+            finalMat.uniforms.uCell.value.set(cw, ch);
+        }
+
+        function updatePlayUI() {
+            const running = isPlaying && progress < 1.0;
+            iconPause.classList.toggle("hidden", !running);
+            iconPlay.classList.toggle("hidden", running);
+        }
+
+        function updateLoupe(clientX, clientY) {
+            if (!loupeEnabled) return;
+            loupe.style.display = "block";
+            loupe.style.left = `${clientX - 105}px`;
+            loupe.style.top = `${clientY - 105}px`;
+            const dpr = renderer.getPixelRatio();
+            const sx = clientX * dpr;
+            const sy = clientY * dpr;
+            const srcSize = (210 / 3.5) * dpr;
+            loupeCtx.imageSmoothingEnabled = false;
+            loupeCtx.fillStyle = "#000";
+            loupeCtx.fillRect(0, 0, 210, 210);
+            loupeCtx.drawImage(webglCanvas, sx - srcSize * 0.5, sy - srcSize * 0.5, srcSize, srcSize, 0, 0, 210, 210);
+        }
+
+        // Интерактивное 3D-вращение мышью и мультитач (перетаскивание + щипок зума)
+        const pointers = new Map();
+        let prevPinchDist = null;
+
+        viewport.addEventListener("pointerdown", (e) => {
+            if (e.button !== 0 && e.pointerType === "mouse") return;
+            pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            viewport.setPointerCapture(e.pointerId);
+            viewport.classList.add("grabbing");
+            if (!hasInteracted) {
+                hasInteracted = true;
+                orbitHint.style.opacity = "0";
+            }
+            if (pointers.size === 2) {
+                const pts = Array.from(pointers.values());
+                prevPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            }
+        });
+
+        viewport.addEventListener("pointermove", (e) => {
+            lastPointer = { x: e.clientX, y: e.clientY };
+            if (loupeEnabled) updateLoupe(e.clientX, e.clientY);
+
+            if (!pointers.has(e.pointerId)) return;
+            const prev = pointers.get(e.pointerId);
+            const dx = e.clientX - prev.x;
+            const dy = e.clientY - prev.y;
+            pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+            if (pointers.size === 1) {
+                orbit.tYaw -= dx * 0.0075;
+                orbit.tPitch = clamp(orbit.tPitch + dy * 0.006, -0.32, 1.15);
+            } else if (pointers.size === 2) {
+                const pts = Array.from(pointers.values());
+                const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+                if (prevPinchDist) {
+                    const scale = prevPinchDist / Math.max(10, dist);
+                    orbit.tDist = clamp(orbit.tDist * scale, 360, 2100);
+                }
+                prevPinchDist = dist;
+            }
+        });
+
+        const endPointer = (e) => {
+            pointers.delete(e.pointerId);
+            if (pointers.size < 2) prevPinchDist = null;
+            if (pointers.size === 0) viewport.classList.remove("grabbing");
+        };
+        viewport.addEventListener("pointerup", endPointer);
+        viewport.addEventListener("pointercancel", endPointer);
+
+        viewport.addEventListener("wheel", (e) => {
+            e.preventDefault();
+            const factor = e.deltaY > 0 ? 1.10 : 1 / 1.10;
+            orbit.tDist = clamp(orbit.tDist * factor, 360, 2100);
+        }, { passive: false });
+
+        viewport.addEventListener("dblclick", () => {
+            orbit.tYaw = 0; orbit.tPitch = 0.08; orbit.tDist = 1080;
+            showToast("Ракурс сброшен");
+        });
+
+        // Кнопки панели управления
+        btnPlay.addEventListener("click", () => {
+            if (!isPlaying && progress >= 0.999) progress = 0;
+            isPlaying = !isPlaying;
+            updatePlayUI();
+        });
+        btnReplay.addEventListener("click", () => {
+            progress = 0;
+            isPlaying = true;
+            updatePlayUI();
+            showToast("Спиральная 3D-сборка запущена заново");
+        });
+        btnAutorotate.addEventListener("click", () => {
+            orbit.autoRotate = !orbit.autoRotate;
+            btnAutorotate.className = orbit.autoRotate
+                ? "px-2 py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-300 text-[11px] font-medium transition-colors flex items-center gap-1 flex-shrink-0"
+                : "px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-zinc-400 text-[11px] font-medium transition-colors flex items-center gap-1 flex-shrink-0";
+        });
+        btnFx.addEventListener("click", () => {
+            shared.uFx.value = shared.uFx.value > 0.5 ? 0.0 : 1.0;
+            const on = shared.uFx.value > 0.5;
+            btnFx.className = on
+                ? "px-2 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-medium transition-colors flex-shrink-0"
+                : "px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-zinc-400 text-[11px] font-medium transition-colors flex-shrink-0";
+        });
+
+        timelineSlider.addEventListener("pointerdown", () => { isScrubbing = true; });
+        window.addEventListener("pointerup", () => { isScrubbing = false; });
+        timelineSlider.addEventListener("input", () => {
+            progress = Number(timelineSlider.value) / 1000;
+            timelinePct.textContent = `${Math.round(progress * 100)}%`;
+            isPlaying = false;
+            updatePlayUI();
+        });
+
+        document.querySelectorAll(".mode-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const m = btn.dataset.mode;
+                finalMat.uniforms.uMode.value = m === "ascii" ? 0 : m === "3d" ? 1 : 2;
+                document.querySelectorAll(".mode-btn").forEach((b) => {
+                    const active = b.dataset.mode === m;
+                    b.className = `mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${active ? "bg-rose-600 text-white" : "text-zinc-400 hover:text-zinc-200"}`;
+                });
+            });
+        });
+
+        document.querySelectorAll(".dens-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                densityMode = btn.dataset.density;
+                document.querySelectorAll(".dens-btn").forEach((b) => {
+                    const active = b.dataset.density === densityMode;
+                    b.className = `dens-btn px-2 py-1.5 rounded-lg text-[11px] font-medium transition-colors ${active ? "bg-zinc-700 text-white" : "text-zinc-400 hover:text-zinc-200"}`;
+                });
+                updateCellSize();
+            });
+        });
+
+        function toggleLoupe() {
+            loupeEnabled = !loupeEnabled;
+            btnLoupe.classList.toggle("bg-rose-600", loupeEnabled);
+            btnLoupe.classList.toggle("text-white", loupeEnabled);
+            btnLoupe.classList.toggle("border-rose-500", loupeEnabled);
+            viewport.classList.toggle("loupe-active", loupeEnabled);
+            if (!loupeEnabled) loupe.style.display = "none";
+            else showToast("Наведите курсор на букет — лупа работает в реальном времени");
+        }
+        btnLoupe.addEventListener("click", toggleLoupe);
+
+        btnResetView.addEventListener("click", () => {
+            orbit.tYaw = 0; orbit.tPitch = 0.08; orbit.tDist = 1080;
+            showToast("Ракурс камеры сброшен");
+        });
+
+        btnSave.addEventListener("click", () => {
+            const exp = document.createElement("canvas");
+            exp.width = webglCanvas.width;
+            exp.height = webglCanvas.height;
+            const ectx = exp.getContext("2d");
+            ectx.drawImage(webglCanvas, 0, 0);
+            // Добавляем подпись HUD на экспортное изображение
+            const dpr = renderer.getPixelRatio();
+            const fs = Math.round(14 * dpr), pad = Math.round(28 * dpr), lh = Math.round(fs * 1.4);
+            ectx.font = `500 ${fs}px "JetBrains Mono", monospace`;
+            ectx.fillStyle = "#e1e1e6";
+            ectx.fillText("diamondart.dev", pad, exp.height - pad - lh * 2);
+            ectx.fillStyle = "#84706c";
+            ectx.fillText(hudStats.textContent, pad, exp.height - pad - lh);
+            ectx.fillText(hudLetters.textContent, pad, exp.height - pad);
+            const link = document.createElement("a");
+            link.download = `kokina_bouquet_3d.png`;
+            link.href = exp.toDataURL("image/png");
+            link.click();
+            showToast("Текущий 3D-ракурс сохранён в PNG");
+        });
+
+        window.addEventListener("resize", resize);
+        window.addEventListener("keydown", (e) => {
+            if (e.code === "Space") { e.preventDefault(); btnPlay.click(); }
+            if (e.key === "r" || e.key === "R" || e.key === "к" || e.key === "К") btnReplay.click();
+            if (e.key === "a" || e.key === "A" || e.key === "ф" || e.key === "Ф") btnAutorotate.click();
+            if (e.key === "l" || e.key === "L" || e.key === "д" || e.key === "Д") toggleLoupe();
+            if (e.key === "0") btnResetView.click();
+        });
+
+        // =====================================================================
+        // 10. ГЛАВНЫЙ ЦИКЛ РЕНДЕРА (60 FPS)
+        // =====================================================================
+        resize();
+        loadingOverlay.style.opacity = "0";
+        loadingOverlay.style.pointerEvents = "none";
+
+        let lastTs = performance.now();
+        function animate(now) {
+            requestAnimationFrame(animate);
+            const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+            lastTs = now;
+            shared.uTime.value += dt;
+
+            // Прогресс 3D-спирального построения
+            if (isPlaying && progress < 1.0) {
+                progress = Math.min(1.0, progress + dt / BUILD_DURATION);
+                if (progress >= 1.0) updatePlayUI();
+            }
+            shared.uProgress.value = progress;
+
+            // Плавное автовращение (когда пользователь не держит мышь/палец)
+            if (orbit.autoRotate && pointers.size === 0) {
+                orbit.tYaw += dt * 0.28;
+            }
+            // Инерционное сглаживание 3D-камеры
+            const damp = 1 - Math.exp(-dt * 9.5);
+            orbit.yaw += (orbit.tYaw - orbit.yaw) * damp;
+            orbit.pitch += (orbit.tPitch - orbit.pitch) * damp;
+            orbit.dist += (orbit.tDist - orbit.dist) * damp;
+
+            const cp = Math.cos(orbit.pitch), sp = Math.sin(orbit.pitch);
+            camera.position.set(
+                target.x + orbit.dist * cp * Math.sin(orbit.yaw),
+                target.y + orbit.dist * sp,
+                target.z + orbit.dist * cp * Math.cos(orbit.yaw)
+            );
+            camera.lookAt(target);
+
+            // Обновление 3D-ленты и искр спирали
+            updateSpiralTrail(progress, dt, isPlaying, shared.uFx.value > 0.5);
+
+            // Проход 1: Рендер 3D-сцены в цветовой буфер (rtColor)
+            shared.uIdPass.value = 0.0;
+            renderer.setRenderTarget(rtColor);
+            renderer.clear();
+            renderer.render(scene, camera);
+
+            // Проход 2: Рендер карты материалов (rtKind) — нужен для ASCII и Материалов
+            if (finalMat.uniforms.uMode.value !== 1) {
+                shared.uIdPass.value = 1.0;
+                renderer.setRenderTarget(rtKind);
+                renderer.clear();
+                renderer.render(scene, camera);
+                shared.uIdPass.value = 0.0;
+            }
+
+            // Проход 3: Многоуровневый Bloom (если FX включён и не режим Материалов)
+            if (shared.uFx.value > 0.5 && finalMat.uniforms.uMode.value < 1.5) {
+                postQuad.material = bloomExtractMat;
+                bloomExtractMat.uniforms.tColor.value = rtColor.texture;
+                renderer.setRenderTarget(rtBloomA);
+                renderer.render(postScene, postCam);
+
+                postQuad.material = bloomBlurMat;
+                const bw = rtBloomA.width, bh = rtBloomA.height;
+                for (let pass = 0; pass < 2; pass++) {
+                    const spread = pass === 0 ? 1.2 : 2.6;
+                    bloomBlurMat.uniforms.tTex.value = rtBloomA.texture;
+                    bloomBlurMat.uniforms.uStep.value.set(spread / bw, 0);
+                    renderer.setRenderTarget(rtBloomB);
+                    renderer.render(postScene, postCam);
+
+                    bloomBlurMat.uniforms.tTex.value = rtBloomB.texture;
+                    bloomBlurMat.uniforms.uStep.value.set(0, spread / bh);
+                    renderer.setRenderTarget(rtBloomA);
+                    renderer.render(postScene, postCam);
+                }
+            }
+
+            // Проход 4: Финальный вывод на экран (ASCII / 3D / Материалы)
+            postQuad.material = finalMat;
+            finalMat.uniforms.tColor.value = rtColor.texture;
+            finalMat.uniforms.tKind.value = rtKind.texture;
+            finalMat.uniforms.tBloom.value = rtBloomA.texture;
+            renderer.setRenderTarget(null);
+            renderer.render(postScene, postCam);
+
+            // Обновление HUD, таймлайна, индикатора угла и лупы
+            if (!isScrubbing) {
+                timelineSlider.value = Math.round(progress * 1000);
+                timelinePct.textContent = `${Math.round(progress * 100)}%`;
+            }
+            const shownBerries = Math.round(geo.berriesCount * clamp(progress * 1.15, 0, 1));
+            const dynFrost = geo.frostMean + (1 - geo.frostMean) * Math.pow(1 - progress, 1.6) * 0.55;
+            const estCells = Math.round((finalMat.uniforms.uRes.value.x / finalMat.uniforms.uCell.value.x) * (finalMat.uniforms.uRes.value.y / finalMat.uniforms.uCell.value.y) * 0.34 * progress);
+            hudStats.textContent = `berries ${shownBerries}   frost ${Math.round(dynFrost * 100)}%`;
+            hudLetters.textContent = `letters ${estCells.toLocaleString("en-US")}`;
+
+            const yawDeg = ((Math.round(orbit.yaw * 180 / Math.PI) % 360) + 360) % 360;
+            const pitchDeg = Math.round(orbit.pitch * 180 / Math.PI);
+            angleBadge.textContent = `${yawDeg}° · ${pitchDeg > 0 ? "+" : ""}${pitchDeg}°`;
+
+            if (loupeEnabled && lastPointer) {
+                updateLoupe(lastPointer.x, lastPointer.y);
+            }
+        }
+        requestAnimationFrame(animate);
+    }
+
+    // Запуск после полной загрузки окна и шрифта JetBrains Mono
+    window.onload = () => {
+        loadingStage.textContent = "Загрузка шрифта и 3D-сцены...";
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => setTimeout(initApp, 30));
+        } else {
+            setTimeout(initApp, 30);
+        }
+    };
+})();
+</script>
+</body>
+</html>
