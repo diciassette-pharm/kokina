@@ -802,16 +802,43 @@
             }
         };
 
+                function encodeSharePayload(obj) {
+            try {
+                const bytes = new TextEncoder().encode(JSON.stringify(obj));
+                let bin = "";
+                for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+                return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+            } catch (_) { return ""; }
+        }
+        function decodeSharePayload(token) {
+            try {
+                const b64 = token.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((token.length + 3) % 4);
+                const bin = atob(b64);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                return JSON.parse(new TextDecoder().decode(bytes));
+            } catch (_) { return null; }
+        }
+
         const urlParams = new URLSearchParams(window.location.search);
-        const rawBouquet = (urlParams.get("bouquet") || "kokina").toLowerCase();
-        const paramName = (urlParams.get("name") || "").trim();
-        const paramTitle = (urlParams.get("title") || "").trim();
-        const paramSub = urlParams.has("sub") ? (urlParams.get("sub") || "").trim() : null;
-        const paramNote = (urlParams.get("note") || "").trim();
-        const paramTheme = (urlParams.get("theme") || "classic").toLowerCase();
-        const paramMode = (urlParams.get("mode") || "ascii").toLowerCase();
-        const paramFall = (urlParams.get("fall") || "").toLowerCase();
-        const isCardUrl = urlParams.get("card") === "1";
+                const hashMatch = (window.location.hash || "").match(/(?:^|&)s=([A-Za-z0-9_-]+)/);
+                const hashData = hashMatch ? decodeSharePayload(hashMatch[1]) : null;
+                const pickParam = (key, fallback = "") => {
+                    if (hashData && Object.prototype.hasOwnProperty.call(hashData, key) && hashData[key] != null) {
+                        return String(hashData[key]);
+                    }
+                    return urlParams.get(key) ?? fallback;
+                };
+                const rawBouquet = pickParam("b", pickParam("bouquet", "kokina")).toLowerCase();
+                const paramName = pickParam("n", pickParam("name", "")).trim();
+                const paramTitle = pickParam("t", pickParam("title", "")).trim();
+                const hasHashSub = !!(hashData && Object.prototype.hasOwnProperty.call(hashData, "s"));
+                const paramSub = hasHashSub ? String(hashData.s ?? "").trim() : (urlParams.has("sub") ? (urlParams.get("sub") || "").trim() : null);
+                const paramNote = pickParam("m", pickParam("note", "")).trim();
+                const paramTheme = pickParam("th", pickParam("theme", "classic")).toLowerCase();
+                const paramMode = pickParam("md", pickParam("mode", "ascii")).toLowerCase();
+                const paramFall = pickParam("f", pickParam("fall", "")).toLowerCase();
+                const isCardUrl = (hashData ? !!hashData.c : urlParams.get("card") === "1");
 
         const initBouquetId = BOUQUET_REGISTRY[rawBouquet] ? rawBouquet : "kokina";
         const hasValidFallParam = ["snow", "petals", "sparks"].includes(paramFall);
@@ -4614,24 +4641,23 @@
         }
 
         function buildShareUrl() {
-            let url;
-            try {
-                url = new URL(window.location.href.split("?")[0]);
-            } catch (e) {
-                url = new URL("https://diciassette-pharm.github.io/kokina/");
-            }
-            url.searchParams.set("bouquet", state.bouquetId);
-            if (state.recipientName) url.searchParams.set("name", state.recipientName);
-            else if (state.title !== DEFAULT_TITLE) url.searchParams.set("title", state.title);
-            if (state.sub !== DEFAULT_SUB) url.searchParams.set("sub", state.sub);
-            if (state.note) url.searchParams.set("note", state.note);
-            if (state.themeIdx > 0) url.searchParams.set("theme", THEMES[state.themeIdx].id);
-            if (state.viewMode === 1) url.searchParams.set("mode", "3d");
-            const defaultFall = BOUQUET_REGISTRY[state.bouquetId].ambientMode === 1 ? "petals" : (BOUQUET_REGISTRY[state.bouquetId].ambientMode === 2 ? "sparks" : "snow");
-            if (state.fallUserSet || state.fallMode !== defaultFall) url.searchParams.set("fall", state.fallMode);
-            if (document.getElementById("input-card-mode").checked) url.searchParams.set("card", "1");
-            return url.toString();
-        }
+                    const url = new URL(window.location.href);
+                    url.search = "";
+                    const cardChecked = !!document.getElementById("input-card-mode")?.checked;
+                    const payload = { b: state.bouquetId };
+                    if (state.recipientName) payload.n = state.recipientName;
+                    if (state.title && state.title !== (state.recipientName ? `С Новым годом, ${state.recipientName}!` : DEFAULT_TITLE)) payload.t = state.title;
+                    if (state.sub !== DEFAULT_SUB) payload.s = state.sub;
+                    if (state.note) payload.m = state.note;
+                    if (state.themeIdx > 0) payload.th = THEMES[state.themeIdx].id;
+                    if (state.viewMode === 1) payload.md = "3d";
+                    const defaultFall = BOUQUET_REGISTRY[state.bouquetId].ambientMode === 1 ? "petals" : (BOUQUET_REGISTRY[state.bouquetId].ambientMode === 2 ? "sparks" : "snow");
+                    if (state.fallUserSet || state.fallMode !== defaultFall) payload.f = state.fallMode;
+                    if (cardChecked) payload.c = 1;
+                    const encoded = encodeSharePayload(payload);
+                    url.hash = encoded ? `s=${encoded}` : "";
+                    return url.toString();
+                }
 
         function copyTextToClipboard(text) {
             const ta = document.createElement("textarea");
