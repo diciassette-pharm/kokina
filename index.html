@@ -821,7 +821,7 @@
         }
 
         const urlParams = new URLSearchParams(window.location.search);
-                const hashMatch = (window.location.hash || "").match(/(?:^|&)s=([A-Za-z0-9_-]+)/);
+                const hashMatch = (window.location.hash || "").match(/(?:^|[#&])s=([A-Za-z0-9_-]+)/);
                 const hashData = hashMatch ? decodeSharePayload(hashMatch[1]) : null;
                 const pickParam = (key, fallback = "") => {
                     if (hashData && Object.prototype.hasOwnProperty.call(hashData, key) && hashData[key] != null) {
@@ -839,6 +839,7 @@
                 const paramMode = pickParam("md", pickParam("mode", "ascii")).toLowerCase();
                 const paramFall = pickParam("f", pickParam("fall", "")).toLowerCase();
                 const isCardUrl = (hashData ? !!hashData.c : urlParams.get("card") === "1");
+        window.addEventListener("hashchange", () => { if (/(?:^|[#&])s=/.test(window.location.hash)) window.location.reload(); });
 
         const initBouquetId = BOUQUET_REGISTRY[rawBouquet] ? rawBouquet : "kokina";
         const hasValidFallParam = ["snow", "petals", "sparks"].includes(paramFall);
